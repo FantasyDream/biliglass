@@ -37,7 +37,6 @@ android {
         listOf("debug", "benchmark", "benchmarkRelease", "nonMinifiedRelease").forEach { name ->
             maybeCreate(name).apply {
                 kotlin.srcDir("src/fixture/kotlin")
-                kotlin.srcDir("../playback-kit/src/main/kotlin")
                 res.srcDir("src/fixture/res")
                 assets.srcDir("src/fixture/assets")
             }
