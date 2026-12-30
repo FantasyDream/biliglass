@@ -1,0 +1,47 @@
+{
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "cursor": {
+      "max": 1720000000,
+      "min": 1710000000,
+      "business": "archive",
+      "view_at": 1720000000,
+      "ps": 20
+    },
+    "list": [
+      {
+        "title": "样例历史视频",
+        "cover": "https://i0.hdslb.com/bfs/archive/redacted.jpg",
+        "duration": 600,
+        "progress": 120,
+        "author_mid": 9007199254740993,
+        "author_name": "样例UP主",
+        "view_at": 1720000001,
+        "history": {
+          "oid": 9007199254740995,
+          "bvid": "BV1historyRedacted",
+          "page": 2,
+          "cid": 9007199254740996,
+          "business": "archive",
+          "dt": 2
+        }
+      },
+      {
+        "title": "未知业务样例",
+        "cover": "cover_redacted",
+        "duration": 0,
+        "progress": -1,
+        "author_mid": 123,
+        "author_name": "UP乙",
+        "view_at": 1720000000,
+        "history": {
+          "oid": 777,
+          "business": "future_business",
+          "dt": 1
+        }
+      }
+    ]
+  }
+}

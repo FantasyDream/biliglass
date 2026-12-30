@@ -1,0 +1,26 @@
+{
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "quality": 80,
+    "dash": {
+      "duration": 60,
+      "video": [
+        {
+          "id": 80,
+          "base_url": "https://cdn.example.invalid/missing-codec.m4s?sign=REDACTED"
+        }
+      ],
+      "audio": [
+        {
+          "id": 30280,
+          "base_url": "https://cdn.example.invalid/audio.m4s?sign=REDACTED",
+          "mime_type": "audio/mp4",
+          "codecs": "mp4a.40.2",
+          "codecid": 8
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "bvid": "BV1detailRedacted",
+    "aid": 9007199254740993,
+    "cid": 9007199254740994,
+    "title": "样例视频标题",
+    "desc": "脱敏简介",
+    "tname": "科技",
+    "copyright": 1,
+    "state": 0,
+    "duration": 600,
+    "owner": {
+      "mid": 9007199254740995,
+      "name": "样例UP主",
+      "face": "https://i0.hdslb.com/bfs/face/redacted.jpg"
+    },
+    "stat": {
+      "view": 9007199254740996,
+      "danmaku": 123,
+      "reply": 45,
+      "favorite": 6,
+      "coin": 7,
+      "share": 8,
+      "like": 9
+    },
+    "pages": [
+      {
+        "cid": 9007199254740994,
+        "page": 1,
+        "part": "P1 样例",
+        "duration": 600,
+        "dimension": {
+          "width": 1920,
+          "height": 1080,
+          "rotate": 0
+        }
+      }
+    ],
+    "unknown_future_enum": "NEW_VALUE",
+    "unknown_nested": {
+      "x": 1
+    }
+  }
+}

@@ -1,0 +1,6 @@
+-keepattributes *Annotation*,InnerClasses,Signature,EnclosingMethod,Exceptions
+-renamesourcefileattribute Source
+-keepattributes SourceFile,LineNumberTable
+-keep class dev.biliglass.** { *; }
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }

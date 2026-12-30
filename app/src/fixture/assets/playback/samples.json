@@ -1,0 +1,517 @@
+{
+  "schemaVersion": 1,
+  "matrixVersion": "2026-12-24.p01",
+  "seed": 20261224,
+  "source": "Synthetic testsrc2 + sine generated locally with ffmpeg 9.1; project-owned, no third-party content",
+  "referenceCommits": {
+    "oolong": "7c05a552c4504b53a7f4966de9f0e54906c6837d",
+    "piliplus": "72422c23d816e7d0b227f43f8917b04a1e2c2dd2"
+  },
+  "assets": [
+    {
+      "path": "playback/av1/sample_av1_720p60.mp4",
+      "bytes": 1318563,
+      "sha256": "d6e3e978565e35d6e824e8ae5cce82768eaad99e464b7fffc8373df2ba7c09db"
+    },
+    {
+      "path": "playback/avc/sample_avc_720p60.mp4",
+      "bytes": 1380297,
+      "sha256": "87435593a6c2c49a1da657bd855286b563bc00b6f04b6e4851649449cd021675"
+    },
+    {
+      "path": "playback/dash/chunk-stream0-00001.m4s",
+      "bytes": 69393,
+      "sha256": "5beaa5bc59ac5f332318116341a46b3ce3426893e4cb2f67299339be6f6d1453"
+    },
+    {
+      "path": "playback/dash/chunk-stream0-00002.m4s",
+      "bytes": 87888,
+      "sha256": "470821493893fd556cff667206641a5f20ca21e05dd302849f261994b85435b1"
+    },
+    {
+      "path": "playback/dash/chunk-stream0-00003.m4s",
+      "bytes": 77755,
+      "sha256": "67d1e3a132ef25f97d296fb111f745f90e1eaa8c47d93ea0e14d990e49399529"
+    },
+    {
+      "path": "playback/dash/chunk-stream1-00001.m4s",
+      "bytes": 23590,
+      "sha256": "7a0d7c04e707df2e19d3a10fae5de0ac7eea6653d66aa885ef6007267266f66d"
+    },
+    {
+      "path": "playback/dash/chunk-stream1-00002.m4s",
+      "bytes": 24611,
+      "sha256": "7b7d0a55a77d301f0289e02840152c746fec2ca02659255b80202ab19c39a347"
+    },
+    {
+      "path": "playback/dash/chunk-stream1-00003.m4s",
+      "bytes": 24635,
+      "sha256": "f588bf317ad88241bb9f7942ad8dcc5ecbb418e52e8e95f8851da3b0f96d57ed"
+    },
+    {
+      "path": "playback/dash/chunk-stream1-00004.m4s",
+      "bytes": 1087,
+      "sha256": "8779b15e0d677b48ecbbaaa5c86b1fde28fb53df7de7962e4cf2df7fbc620191"
+    },
+    {
+      "path": "playback/dash/init-stream0.m4s",
+      "bytes": 815,
+      "sha256": "1521b64c3417da13a98651585ffb684e8f270b6f72e4fb5ef2f97911a9b42cde"
+    },
+    {
+      "path": "playback/dash/init-stream1.m4s",
+      "bytes": 765,
+      "sha256": "ccfe6ab6ecd1f30950ecdba5308ce063a007e350bad551e534603fe8324dd462"
+    },
+    {
+      "path": "playback/dash/manifest.mpd",
+      "bytes": 1915,
+      "sha256": "a8e2e6c1a5273f50ee879e8de2f346fc1effa9e64df1000a82da5858a7cf92ce"
+    },
+    {
+      "path": "playback/dual/sample_audio_only.m4a",
+      "bytes": 97945,
+      "sha256": "a248b9f5876748c308e1711aa10849d9f4e3a60e75a8ca9635dca115575fa94d"
+    },
+    {
+      "path": "playback/dual/sample_dual_audio.mp4",
+      "bytes": 378580,
+      "sha256": "411112c0a87d274d49bd004bdab1e167f3d9a2766ffa06fcda0bf1e77e7a098f"
+    },
+    {
+      "path": "playback/dual/sample_video_only.mp4",
+      "bytes": 228332,
+      "sha256": "781dab32af397744ad2757a8511b1002879bceb38ffbe32251d975efb927e86d"
+    },
+    {
+      "path": "playback/flv/sample_live.flv",
+      "bytes": 306320,
+      "sha256": "12e0f0a1998a002a46549f29d666f52a1b9390708c2554e639c5ac87aec6c54d"
+    },
+    {
+      "path": "playback/hdr/sample_hdr10_hevc_720p30.mp4",
+      "bytes": 835002,
+      "sha256": "58d7b53198153bcc0204f160f06352e3cb3d0c095d29b5fa3b3a23aaf00b3488"
+    },
+    {
+      "path": "playback/hevc/sample_hevc_720p60.mp4",
+      "bytes": 1223484,
+      "sha256": "87f93d41ec74612edd16e35847cb0634146dc3c9d0410ea77ea5a859d683b5c6"
+    },
+    {
+      "path": "playback/hls/index.m3u8",
+      "bytes": 212,
+      "sha256": "fd891ff6111cebf6d942f4405691e0ab03daa79609e19f9ca41ea50198c5d8a6"
+    },
+    {
+      "path": "playback/hls/segment_000.ts",
+      "bytes": 103212,
+      "sha256": "89fb193304e75c5640acd9c03117b22eeae90678cddd27ca93dcc1585e61a1bb"
+    },
+    {
+      "path": "playback/hls/segment_001.ts",
+      "bytes": 122388,
+      "sha256": "dfdedd4c48d844ff80c73b8f0b5db34d9297e3b238355292f3a3a1d69495df75"
+    },
+    {
+      "path": "playback/hls/segment_002.ts",
+      "bytes": 113928,
+      "sha256": "da7bad37123418c8b5184a5d80f9e33126ec6da0dcd84e82ae5036a88aa95587"
+    },
+    {
+      "path": "playback/long/sample_avc_1080p60_60s.mp4",
+      "bytes": 17692604,
+      "sha256": "78ccd41cb8048932198dda63c2d4c4a86cac962c508f512afc320c58243bcd90"
+    },
+    {
+      "path": "playback/progressive/sample_progressive_avc.mp4",
+      "bytes": 342329,
+      "sha256": "90b1673261d163a6f3a3b236ebbc0ef7a93aa968aa1967b593729116f6a6158b"
+    }
+  ],
+  "samples": [
+    {
+      "id": "progressive_avc",
+      "kind": "progressive",
+      "uri": "asset:///playback/progressive/sample_progressive_avc.mp4",
+      "assets": [
+        {
+          "path": "playback/progressive/sample_progressive_avc.mp4",
+          "sha256": "90b1673261d163a6f3a3b236ebbc0ef7a93aa968aa1967b593729116f6a6158b",
+          "bytes": 342329
+        }
+      ],
+      "durationMs": 6000,
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "pixFmt": "yuv420p",
+      "sdr": true,
+      "features": [
+        "progressive"
+      ]
+    },
+    {
+      "id": "avc_720p60",
+      "kind": "progressive",
+      "uri": "asset:///playback/avc/sample_avc_720p60.mp4",
+      "assets": [
+        {
+          "path": "playback/avc/sample_avc_720p60.mp4",
+          "sha256": "87435593a6c2c49a1da657bd855286b563bc00b6f04b6e4851649449cd021675",
+          "bytes": 1380297
+        }
+      ],
+      "durationMs": 8000,
+      "width": 1280,
+      "height": 720,
+      "fps": 60,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "pixFmt": "yuv420p",
+      "sdr": true,
+      "features": [
+        "avc"
+      ]
+    },
+    {
+      "id": "hevc_720p60",
+      "kind": "progressive",
+      "uri": "asset:///playback/hevc/sample_hevc_720p60.mp4",
+      "assets": [
+        {
+          "path": "playback/hevc/sample_hevc_720p60.mp4",
+          "sha256": "87f93d41ec74612edd16e35847cb0634146dc3c9d0410ea77ea5a859d683b5c6",
+          "bytes": 1223484
+        }
+      ],
+      "durationMs": 8000,
+      "width": 1280,
+      "height": 720,
+      "fps": 60,
+      "videoCodec": "hevc",
+      "audioCodec": "aac",
+      "pixFmt": "yuv420p",
+      "sdr": true,
+      "features": [
+        "hevc"
+      ]
+    },
+    {
+      "id": "av1_720p60",
+      "kind": "progressive",
+      "uri": "asset:///playback/av1/sample_av1_720p60.mp4",
+      "assets": [
+        {
+          "path": "playback/av1/sample_av1_720p60.mp4",
+          "sha256": "d6e3e978565e35d6e824e8ae5cce82768eaad99e464b7fffc8373df2ba7c09db",
+          "bytes": 1318563
+        }
+      ],
+      "durationMs": 8000,
+      "width": 1280,
+      "height": 720,
+      "fps": 60,
+      "videoCodec": "av1",
+      "audioCodec": "aac",
+      "pixFmt": "yuv420p",
+      "sdr": true,
+      "features": [
+        "av1"
+      ]
+    },
+    {
+      "id": "hdr10_hevc",
+      "kind": "progressive",
+      "uri": "asset:///playback/hdr/sample_hdr10_hevc_720p30.mp4",
+      "assets": [
+        {
+          "path": "playback/hdr/sample_hdr10_hevc_720p30.mp4",
+          "sha256": "58d7b53198153bcc0204f160f06352e3cb3d0c095d29b5fa3b3a23aaf00b3488",
+          "bytes": 835002
+        }
+      ],
+      "durationMs": 6000,
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "videoCodec": "hevc",
+      "audioCodec": "aac",
+      "pixFmt": "yuv420p10le",
+      "hdr": "hdr10",
+      "sdr": false,
+      "features": [
+        "hdr10",
+        "10bit"
+      ]
+    },
+    {
+      "id": "dash_avc",
+      "kind": "dash",
+      "uri": "asset:///playback/dash/manifest.mpd",
+      "assets": [
+        {
+          "path": "playback/dash/chunk-stream0-00001.m4s",
+          "bytes": 69393,
+          "sha256": "5beaa5bc59ac5f332318116341a46b3ce3426893e4cb2f67299339be6f6d1453"
+        },
+        {
+          "path": "playback/dash/chunk-stream0-00002.m4s",
+          "bytes": 87888,
+          "sha256": "470821493893fd556cff667206641a5f20ca21e05dd302849f261994b85435b1"
+        },
+        {
+          "path": "playback/dash/chunk-stream0-00003.m4s",
+          "bytes": 77755,
+          "sha256": "67d1e3a132ef25f97d296fb111f745f90e1eaa8c47d93ea0e14d990e49399529"
+        },
+        {
+          "path": "playback/dash/chunk-stream1-00001.m4s",
+          "bytes": 23590,
+          "sha256": "7a0d7c04e707df2e19d3a10fae5de0ac7eea6653d66aa885ef6007267266f66d"
+        },
+        {
+          "path": "playback/dash/chunk-stream1-00002.m4s",
+          "bytes": 24611,
+          "sha256": "7b7d0a55a77d301f0289e02840152c746fec2ca02659255b80202ab19c39a347"
+        },
+        {
+          "path": "playback/dash/chunk-stream1-00003.m4s",
+          "bytes": 24635,
+          "sha256": "f588bf317ad88241bb9f7942ad8dcc5ecbb418e52e8e95f8851da3b0f96d57ed"
+        },
+        {
+          "path": "playback/dash/chunk-stream1-00004.m4s",
+          "bytes": 1087,
+          "sha256": "8779b15e0d677b48ecbbaaa5c86b1fde28fb53df7de7962e4cf2df7fbc620191"
+        },
+        {
+          "path": "playback/dash/init-stream0.m4s",
+          "bytes": 815,
+          "sha256": "1521b64c3417da13a98651585ffb684e8f270b6f72e4fb5ef2f97911a9b42cde"
+        },
+        {
+          "path": "playback/dash/init-stream1.m4s",
+          "bytes": 765,
+          "sha256": "ccfe6ab6ecd1f30950ecdba5308ce063a007e350bad551e534603fe8324dd462"
+        },
+        {
+          "path": "playback/dash/manifest.mpd",
+          "bytes": 1915,
+          "sha256": "a8e2e6c1a5273f50ee879e8de2f346fc1effa9e64df1000a82da5858a7cf92ce"
+        }
+      ],
+      "durationMs": 6000,
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "sdr": true,
+      "features": [
+        "dash",
+        "separate_audio_video"
+      ]
+    },
+    {
+      "id": "hls_avc",
+      "kind": "hls",
+      "uri": "asset:///playback/hls/index.m3u8",
+      "assets": [
+        {
+          "path": "playback/hls/index.m3u8",
+          "bytes": 212,
+          "sha256": "fd891ff6111cebf6d942f4405691e0ab03daa79609e19f9ca41ea50198c5d8a6"
+        },
+        {
+          "path": "playback/hls/segment_000.ts",
+          "bytes": 103212,
+          "sha256": "89fb193304e75c5640acd9c03117b22eeae90678cddd27ca93dcc1585e61a1bb"
+        },
+        {
+          "path": "playback/hls/segment_001.ts",
+          "bytes": 122388,
+          "sha256": "dfdedd4c48d844ff80c73b8f0b5db34d9297e3b238355292f3a3a1d69495df75"
+        },
+        {
+          "path": "playback/hls/segment_002.ts",
+          "bytes": 113928,
+          "sha256": "da7bad37123418c8b5184a5d80f9e33126ec6da0dcd84e82ae5036a88aa95587"
+        }
+      ],
+      "durationMs": 6000,
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "sdr": true,
+      "features": [
+        "hls"
+      ]
+    },
+    {
+      "id": "flv_live",
+      "kind": "flv",
+      "uri": "asset:///playback/flv/sample_live.flv",
+      "assets": [
+        {
+          "path": "playback/flv/sample_live.flv",
+          "sha256": "12e0f0a1998a002a46549f29d666f52a1b9390708c2554e639c5ac87aec6c54d",
+          "bytes": 306320
+        }
+      ],
+      "durationMs": 6067,
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "pixFmt": "yuv420p",
+      "sdr": true,
+      "features": [
+        "flv",
+        "live_container"
+      ]
+    },
+    {
+      "id": "video_only",
+      "kind": "track",
+      "uri": "asset:///playback/dual/sample_video_only.mp4",
+      "assets": [
+        {
+          "path": "playback/dual/sample_video_only.mp4",
+          "sha256": "781dab32af397744ad2757a8511b1002879bceb38ffbe32251d975efb927e86d",
+          "bytes": 228332
+        }
+      ],
+      "durationMs": 6000,
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "videoCodec": "h264",
+      "audioCodec": null,
+      "pixFmt": "yuv420p",
+      "sdr": true,
+      "features": [
+        "video_only"
+      ]
+    },
+    {
+      "id": "audio_only",
+      "kind": "track",
+      "uri": "asset:///playback/dual/sample_audio_only.m4a",
+      "assets": [
+        {
+          "path": "playback/dual/sample_audio_only.m4a",
+          "sha256": "a248b9f5876748c308e1711aa10849d9f4e3a60e75a8ca9635dca115575fa94d",
+          "bytes": 97945
+        }
+      ],
+      "durationMs": 6000,
+      "width": null,
+      "height": null,
+      "fps": 0,
+      "videoCodec": null,
+      "audioCodec": "aac",
+      "pixFmt": null,
+      "sdr": true,
+      "features": [
+        "audio_only"
+      ]
+    },
+    {
+      "id": "dual_audio",
+      "kind": "track",
+      "uri": "asset:///playback/dual/sample_dual_audio.mp4",
+      "assets": [
+        {
+          "path": "playback/dual/sample_dual_audio.mp4",
+          "sha256": "411112c0a87d274d49bd004bdab1e167f3d9a2766ffa06fcda0bf1e77e7a098f",
+          "bytes": 378580
+        }
+      ],
+      "durationMs": 6000,
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "pixFmt": "yuv420p",
+      "sdr": true,
+      "features": [
+        "two_audio_tracks"
+      ]
+    },
+    {
+      "id": "offline_dual_track",
+      "kind": "offline_dual",
+      "uri": "offline://dual-track",
+      "videoAsset": {
+        "path": "playback/dual/sample_video_only.mp4",
+        "sha256": "781dab32af397744ad2757a8511b1002879bceb38ffbe32251d975efb927e86d",
+        "bytes": 228332
+      },
+      "audioAsset": {
+        "path": "playback/dual/sample_audio_only.m4a",
+        "sha256": "a248b9f5876748c308e1711aa10849d9f4e3a60e75a8ca9635dca115575fa94d",
+        "bytes": 97945
+      },
+      "durationMs": 6000,
+      "width": 640,
+      "height": 360,
+      "fps": 30,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "sdr": true,
+      "independentAudio": true,
+      "features": [
+        "offline",
+        "separate_audio_video"
+      ]
+    },
+    {
+      "id": "mid_seek_1080p60_60s",
+      "kind": "progressive",
+      "uri": "asset:///playback/long/sample_avc_1080p60_60s.mp4",
+      "assets": [
+        {
+          "path": "playback/long/sample_avc_1080p60_60s.mp4",
+          "sha256": "78ccd41cb8048932198dda63c2d4c4a86cac962c508f512afc320c58243bcd90",
+          "bytes": 17692604
+        }
+      ],
+      "durationMs": 60000,
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "pixFmt": "yuv420p",
+      "sdr": true,
+      "features": [
+        "mid_seek",
+        "s3",
+        "1080p60"
+      ],
+      "seekPointsMs": [
+        500,
+        5000,
+        30000,
+        55000
+      ]
+    },
+    {
+      "id": "expired_url",
+      "kind": "expired",
+      "uri": "http://127.0.0.1:{testPort}/expired.mp4",
+      "expectedHttpStatus": 403,
+      "features": [
+        "expired_url"
+      ],
+      "sdr": true
+    }
+  ]
+}

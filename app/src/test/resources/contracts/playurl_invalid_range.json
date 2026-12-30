@@ -1,0 +1,37 @@
+{
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "quality": 80,
+    "dash": {
+      "duration": 60,
+      "video": [
+        {
+          "id": 80,
+          "base_url": "https://cdn.example.invalid/bad-range.m4s?sign=REDACTED",
+          "bandwidth": 3000000,
+          "mime_type": "video/mp4",
+          "codecs": "avc1.640028",
+          "width": 1920,
+          "height": 1080,
+          "codecid": 7,
+          "segment_base": {
+            "initialization": "900-100",
+            "index_range": "101-200"
+          }
+        }
+      ],
+      "audio": [
+        {
+          "id": 30280,
+          "base_url": "https://cdn.example.invalid/audio.m4s?sign=REDACTED",
+          "bandwidth": 192000,
+          "mime_type": "audio/mp4",
+          "codecs": "mp4a.40.2",
+          "codecid": 8
+        }
+      ]
+    }
+  }
+}

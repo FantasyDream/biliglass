@@ -1,0 +1,41 @@
+{
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "side_bar_column": [],
+    "item": [
+      {
+        "id": 9007199254740993,
+        "bvid": "BV1rcmdRedacted",
+        "goto": "av",
+        "title": "推荐样例一",
+        "pic": "https://i0.hdslb.com/bfs/archive/redacted1.jpg",
+        "duration": 321,
+        "owner": {
+          "mid": 9007199254740997,
+          "name": "UP甲",
+          "face": "https://i0.hdslb.com/bfs/face/redacted.jpg"
+        },
+        "stat": {
+          "view": 100000,
+          "danmaku": 23,
+          "reply": 4,
+          "favorite": 5,
+          "coin": 6,
+          "share": 7,
+          "like": 8
+        },
+        "track_id": "track_redacted",
+        "unknown_future_field": "preserve-by-ignoring"
+      },
+      {
+        "id": 2,
+        "goto": "future_card",
+        "title": "未来卡片",
+        "pic": "",
+        "duration": -1
+      }
+    ]
+  }
+}

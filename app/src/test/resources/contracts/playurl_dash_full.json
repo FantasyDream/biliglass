@@ -1,0 +1,124 @@
+{
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "quality": 80,
+    "format": "mp4",
+    "timelength": 60000,
+    "accept_quality": [80, 64, 32],
+    "video_codecid": 7,
+    "dash": {
+      "duration": 60,
+      "minBufferTime": 1.5,
+      "video": [
+        {
+          "id": 80,
+          "base_url": "https://cdn.example.invalid/80-avc.m4s?sign=REDACTED&token=REDACTED",
+          "backup_url": [
+            "https://backup.example.invalid/80-avc.m4s?sign=REDACTED"
+          ],
+          "bandwidth": 5000000000,
+          "mime_type": "video/mp4",
+          "codecs": "avc1.640028",
+          "width": 1920,
+          "height": 1080,
+          "frame_rate": "60/1",
+          "codecid": 7,
+          "segment_base": {
+            "initialization": "0-814",
+            "index_range": "815-1200"
+          }
+        },
+        {
+          "id": 80,
+          "base_url": "https://cdn.example.invalid/80-hevc.m4s?sign=REDACTED",
+          "bandwidth": 4500000,
+          "mime_type": "video/mp4",
+          "codecs": "hev1.1.6.L120.90",
+          "width": 1920,
+          "height": 1080,
+          "frame_rate": "60/1",
+          "codecid": 12,
+          "segmentBase": {
+            "initialization": "0-700",
+            "indexRange": "701-1000"
+          }
+        },
+        {
+          "id": 64,
+          "base_url": "https://cdn.example.invalid/64-av1.m4s?sign=REDACTED",
+          "bandwidth": 2500000,
+          "mime_type": "video/mp4",
+          "codecs": "av01.0.08M.08",
+          "width": 1280,
+          "height": 720,
+          "frameRate": 60,
+          "codecid": 13
+        },
+        {
+          "id": 32,
+          "base_url": "https://cdn.example.invalid/32-vp9.webm?sign=REDACTED",
+          "bandwidth": 1000000,
+          "mime_type": "video/webm",
+          "codecs": "vp09.00.31.08",
+          "width": 854,
+          "height": 480,
+          "frame_rate": "30/1"
+        }
+      ],
+      "audio": [
+        {
+          "id": 30280,
+          "base_url": "https://cdn.example.invalid/audio-192.m4s?sign=REDACTED",
+          "backup_url": [
+            "https://backup.example.invalid/audio-192.m4s?sign=REDACTED"
+          ],
+          "bandwidth": 192000,
+          "mime_type": "audio/mp4",
+          "codecs": "mp4a.40.2",
+          "channels": 2,
+          "sample_rate": 48000,
+          "codecid": 8,
+          "segment_base": {
+            "initialization": "0-500",
+            "index_range": "501-900"
+          }
+        },
+        {
+          "id": 30216,
+          "base_url": "https://cdn.example.invalid/audio-64.m4s?sign=REDACTED",
+          "bandwidth": 64000,
+          "mime_type": "audio/mp4",
+          "codecs": "mp4a.40.2",
+          "channels": 2,
+          "sample_rate": 44100
+        }
+      ],
+      "flac": {
+        "audio": {
+          "id": 30251,
+          "base_url": "https://cdn.example.invalid/audio-flac.m4s?sign=REDACTED",
+          "bandwidth": 800000,
+          "mime_type": "audio/flac",
+          "codecs": "flac",
+          "channels": 2,
+          "sample_rate": 48000
+        }
+      },
+      "dolby": {
+        "audio": [
+          {
+            "id": 30250,
+            "base_url": "https://cdn.example.invalid/audio-dolby.m4s?sign=REDACTED",
+            "bandwidth": 448000,
+            "mime_type": "audio/eac3",
+            "codecs": "ec-3",
+            "channels": 6,
+            "sample_rate": 48000
+          }
+        ]
+      }
+    }
+  }
+}

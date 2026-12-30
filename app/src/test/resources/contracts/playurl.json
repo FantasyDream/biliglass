@@ -1,0 +1,32 @@
+{
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "quality": 80,
+    "format": "mp4",
+    "timelength": 60000,
+    "accept_quality": [80, 64, 32],
+    "accept_description": ["高清 1080P", "高清 720P", "清晰 480P"],
+    "durl": [
+      {
+        "order": 1,
+        "length": 60000,
+        "size": 9007199254740997,
+        "url": "https://upos.example.invalid/video.mp4?sign=REDACTED&token=REDACTED",
+        "backup_url": [
+          "https://backup.example.invalid/video.mp4?sign=REDACTED"
+        ]
+      }
+    ],
+    "dash": {
+      "duration": 60,
+      "video": [
+        {
+          "id": 80,
+          "base_url": "https://dash.example.invalid/video.m4s?sign=REDACTED"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "code": 0,
+  "message": "0",
+  "ttl": 1,
+  "data": {
+    "quality": 64,
+    "format": "mp4",
+    "video_codecid": 7,
+    "durl": [
+      {
+        "order": 1,
+        "length": 15000,
+        "size": 9007199254740997,
+        "url": "https://cdn.example.invalid/part1.mp4?sign=REDACTED&token=REDACTED",
+        "backup_url": [
+          "https://backup.example.invalid/part1.mp4?sign=REDACTED"
+        ]
+      },
+      {
+        "order": 2,
+        "length": 15000,
+        "size": 9007199254740999,
+        "url": "https://cdn.example.invalid/part2.mp4?sign=REDACTED"
+      }
+    ]
+  }
+}
