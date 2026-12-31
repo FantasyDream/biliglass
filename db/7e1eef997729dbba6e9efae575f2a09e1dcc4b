@@ -1,0 +1,241 @@
+app/build.gradle.kts
+  s_3504d70e8d4725::t_1cd75de70ddc26 20-21,37
+app/src/androidTest/kotlin/dev/biliglass/feature/library/LibrarySearchRowTest.kt
+  s_6edab233312622::t_c60ac843c81d9c 1-72
+app/src/androidTest/kotlin/dev/biliglass/feature/shell/PressFeedbackTest.kt
+  s_6edab233312622::t_ada426adfad6e9 1-55
+app/src/androidTest/kotlin/dev/biliglass/feature/video/CollectionPanelTest.kt
+  s_548604a1341de7::t_71fa0d67eb2ff1 41-66
+app/src/androidTest/kotlin/dev/biliglass/feature/video/DetailActionsTest.kt
+  s_6edab233312622::t_298726f1467595 1-42
+app/src/main/AndroidManifest.xml
+  s_6edab233312622::t_b9fe137b3f6a6f 109-113
+app/src/main/kotlin/dev/biliglass/data/search/SearchRepository.kt
+  s_35c1ba2c02f7cf::t_5805ee42b64fa2 112,235,274,316-327
+app/src/main/kotlin/dev/biliglass/feature/account/AccountManagementPage.kt
+  s_548604a1341de7::t_6061cd594f340d 355
+app/src/main/kotlin/dev/biliglass/feature/account/LoginScreen.kt
+  s_548604a1341de7::t_f8ba21c76ac251 3-5,625,638-639,647
+app/src/main/kotlin/dev/biliglass/feature/community/CommunityComponents.kt
+  s_6edab233312622::t_16bd058191db7c 589
+app/src/main/kotlin/dev/biliglass/feature/discovery/CategoryPage.kt
+  s_6edab233312622::t_b5ca53ffae2eb2 25,413,467-473,482-498
+app/src/main/kotlin/dev/biliglass/feature/dynamics/ArticleDetailPage.kt
+  s_6edab233312622::t_61e9b0735f81f8 3,274,290,339,455-456,503,520,575
+app/src/main/kotlin/dev/biliglass/feature/dynamics/DynamicComposePage.kt
+  s_548604a1341de7::t_06080dec82ca8e 3,968,976
+app/src/main/kotlin/dev/biliglass/feature/dynamics/DynamicDetailPage.kt
+  s_6edab233312622::t_052ca8cc7cf5af 3,341,629,632,977
+app/src/main/kotlin/dev/biliglass/feature/dynamics/DynamicsPage.kt
+  s_548604a1341de7::t_12ec27bfcb8566 3-4,170,413,416,458
+app/src/main/kotlin/dev/biliglass/feature/dynamics/TopicDetailPage.kt
+  s_6edab233312622::t_5d280a4ccd7545 477,483
+app/src/main/kotlin/dev/biliglass/feature/feed/VideoPeek.kt
+  s_6edab233312622::t_21a10c2da6d1e1 106
+app/src/main/kotlin/dev/biliglass/feature/home/HomePage.kt
+  s_548604a1341de7::t_0fdf3e3e09fcaf 3-4,138,226
+app/src/main/kotlin/dev/biliglass/feature/interaction/CommentThreadComponents.kt
+  s_6edab233312622::t_a9bc37fed2b789 119-120,1107,1194,1383,1863,1882
+app/src/main/kotlin/dev/biliglass/feature/interaction/InteractionIcons.kt
+  s_6edab233312622::t_4a73c92b0167ae 6-17
+app/src/main/kotlin/dev/biliglass/feature/interaction/VideoInteractionBar.kt
+  s_6edab233312622::t_6ccf8cd3438e85 3,73,127,160,162,360-369,397,427-436,528,769,861,981,1082,1178-1183,1186-1187,1194,1216,1222-1223,1246,1264-1265,1273,1309,1355-1381
+app/src/main/kotlin/dev/biliglass/feature/library/FavoritesPage.kt
+  s_6edab233312622::t_cf0bd5d1b10d9b 3,61,617-620,686,842,845,851-855,1039-1063,1079-1080,1085,1089,1110-1111,1114-1117,1119-1121,1202
+app/src/main/kotlin/dev/biliglass/feature/library/HistoryPage.kt
+  s_548604a1341de7::t_f9e5859373dd88 3-4,672,771,817
+app/src/main/kotlin/dev/biliglass/feature/library/LibraryComponents.kt
+  s_548604a1341de7::t_8273cb36e91d89 3-4,308,332,452,571
+app/src/main/kotlin/dev/biliglass/feature/library/LibrarySearchRow.kt
+  s_6edab233312622::t_49fd803e76304b 1-133
+app/src/main/kotlin/dev/biliglass/feature/live/LiveDiscoveryPage.kt
+  s_548604a1341de7::t_3a48e4831a52bd 3-4,39-40,524,634,677-687,689
+app/src/main/kotlin/dev/biliglass/feature/live/LivePlayerIcons.kt
+  s_6edab233312622::t_0c652fa6641a15 6-25
+app/src/main/kotlin/dev/biliglass/feature/live/LiveRoomPage.kt
+  s_548604a1341de7::t_e310b0ffab6160 87,284-300,323,431,451,460,1031-1032,1035-1039
+app/src/main/kotlin/dev/biliglass/feature/live/SuperChatPanel.kt
+  s_548604a1341de7::t_54d7366106e7db 5,164-169
+app/src/main/kotlin/dev/biliglass/feature/message/MessageCenterPage.kt
+  s_6edab233312622::t_5dcc99df4a5e0c 685
+app/src/main/kotlin/dev/biliglass/feature/message/MessageSettingsPage.kt
+  s_548604a1341de7::t_6ef903e7d3ff4a 22-24,487-499,501-508,510-513,527-537,550-551
+app/src/main/kotlin/dev/biliglass/feature/search/ScopedSearchScreen.kt
+  s_548604a1341de7::t_f02b38c70153b8 60,233,354,356,382-398
+app/src/main/kotlin/dev/biliglass/feature/search/SearchDock.kt
+  s_35c1ba2c02f7cf::t_f29a8fdb142630 34-36,50
+app/src/main/kotlin/dev/biliglass/feature/search/SearchFilterControls.kt
+  s_548604a1341de7::t_0ae75216a2f8a4 125,135,141,147,176,269,399
+app/src/main/kotlin/dev/biliglass/feature/search/SearchPage.kt
+  s_35c1ba2c02f7cf::t_94b747b28c58e5 3-5,24,44-45,81,139,221,249-284,286-309,312-322,345-349,366,446,629,631-670,672-703,708-710,755,759,769-770,777,779,791-793,815,819,821-825,837,840,843-844,849,852-853,855,857-858,869,874,887,890-891,893-896,1009,1015
+app/src/main/kotlin/dev/biliglass/feature/search/SearchStateHolder.kt
+  s_35c1ba2c02f7cf::t_7566d966ffe2cb 63-64,177,658-659
+app/src/main/kotlin/dev/biliglass/feature/search/SearchUiComponents.kt
+  s_35c1ba2c02f7cf::t_a425cfff3404e3 20,22
+app/src/main/kotlin/dev/biliglass/feature/search/SpaceSearchScreen.kt
+  s_548604a1341de7::t_cc988ef2529971 200-206
+app/src/main/kotlin/dev/biliglass/feature/settings/SettingsPage.kt
+  s_548604a1341de7::t_4665f6c3fd3788 3-4,728-740,788-789,1007-1008
+app/src/main/kotlin/dev/biliglass/feature/shell/NavigationBar.kt
+  s_548604a1341de7::t_361193fb461e05 72,120,153,359,446,449-451,501,603,625,627,637
+app/src/main/kotlin/dev/biliglass/feature/video/ClassroomPage.kt
+  s_548604a1341de7::t_0a44b767f8cf10 9-14,90,93-94,99-106,108-124,128-129,132,158,160,169
+app/src/main/kotlin/dev/biliglass/feature/video/CollectionPlayback.kt
+  s_548604a1341de7::t_b2747973f5a131 15-21
+app/src/main/kotlin/dev/biliglass/feature/video/PgcDetailRoute.kt
+  s_548604a1341de7::t_93dfac2f930706 22,668-670,676-679,681
+app/src/main/kotlin/dev/biliglass/feature/video/VideoDetailDesign.kt
+  s_6edab233312622::t_2f5a1b0d5c014e 105,111-117,119-120,123-124,128,130
+app/src/main/kotlin/dev/biliglass/feature/video/VideoDetailRoute.kt
+  s_6edab233312622::t_f61643e6707260 204,221,228,235,242,249
+app/src/main/kotlin/dev/biliglass/feature/video/VideoDetailViewModel.kt
+  s_6edab233312622::t_b168686f7762ca 240,278-281,2591-2597,2645-2650,2682-2688,2690,2693-2694,2709-2712,2718
+app/src/main/kotlin/dev/biliglass/feature/video/player/PlayerSettingsPanels.kt
+  s_6edab233312622::t_f9c107ea734bdf 9-14,83-105,121,153,456,463-464,471,1123,1133,1150,1161
+app/src/main/kotlin/dev/biliglass/feature/video/player/PlayerSettingsUi.kt
+  s_6edab233312622::t_271af4d45a530e 26-27,58,288,311,382,397-400,412,852-868
+app/src/main/kotlin/dev/biliglass/feature/video/player/PlayerSurfaceSection.kt
+  s_6edab233312622::t_cc94f334e13238 1306-1318
+app/src/main/kotlin/dev/biliglass/navigation/AppNavDisplay.kt
+  s_6edab233312622::t_4d8cca1921a2d2 4-11,45,72-73,113-115,162-163,165-184
+app/src/main/kotlin/dev/biliglass/navigation/LinkResolver.kt
+  s_6edab233312622::t_deb5b4cd6dd0ad 77-80,127-134,158-162,164,167,170-173,182,184-185,188-199,202,204,211-212,216,234,237-239,243,247-248,254,256,265,270,274-276,279,294-302,459-478,508-510
+app/src/main/kotlin/dev/biliglass/navigation/LinkRouting.kt
+  s_6edab233312622::t_1718d8557ec848 1-34
+app/src/main/kotlin/dev/biliglass/playback/PlaybackQueue.kt
+  s_6edab233312622::t_1da023f46a6e35 12-13,102-103,115-116,183-184,214-215,225-226
+app/src/main/kotlin/dev/biliglass/playback/PlaybackService.kt
+  s_6edab233312622::t_e19e1324285f2a 21,183,350,377-378,440,668,752-753,760-761
+app/src/main/kotlin/dev/biliglass/playback/media3/Media3PlaybackEngine.kt
+  s_6edab233312622::t_8e94d8756afe6b 68-69,198-199
+app/src/main/kotlin/dev/biliglass/playback/media3/VideoKeepAliveService.kt
+  s_6edab233312622::t_f48340ad5f5538 1-37
+app/src/main/kotlin/dev/biliglass/playback/media3/VideoMediaControls.kt
+  s_6edab233312622::t_28f0ac68abc4d0 3,8-10,16-19,25,27-53,62-74,82-107,119,123-152,166-167
+app/src/main/res/drawable/ic_launcher_foreground.xml
+  s_6edab233312622::t_50ab988dd42667 3-12
+app/src/main/res/values/colors.xml
+  s_6edab233312622::t_a5c62f3f74f6e1 4
+app/src/playbackTest/kotlin/dev/biliglass/playback/PlaybackEvidenceProbe.kt
+  s_6edab233312622::t_6e7b49cdafdfa0 1-114
+app/src/test/kotlin/dev/biliglass/data/search/SearchRepositoryTest.kt
+  s_35c1ba2c02f7cf::t_bf4a4c41f651f1 313-314,459,464-487
+app/src/test/kotlin/dev/biliglass/feature/feed/VideoPeekTest.kt
+  s_6edab233312622::t_b0502e412d9c0c 50
+app/src/test/kotlin/dev/biliglass/feature/search/SearchStateHolderTest.kt
+  s_35c1ba2c02f7cf::t_3ab378f1a8f644 146,166-190
+app/src/test/kotlin/dev/biliglass/feature/video/CollectionPlaybackTest.kt
+  s_548604a1341de7::t_b6ddf40c993573 18-27
+app/src/test/kotlin/dev/biliglass/feature/video/VideoBackgroundPlaybackPolicyTest.kt
+  s_6edab233312622::t_a65882a7f7dbbb 8-17
+app/src/test/kotlin/dev/biliglass/navigation/AppNavDisplayTest.kt
+  s_548604a1341de7::t_0936473e965210 3-4,6,14,16-21
+app/src/test/kotlin/dev/biliglass/navigation/LinkResolverTest.kt
+  s_6edab233312622::t_9bf49bf865de71 13-34,270
+app/src/test/kotlin/dev/biliglass/playback/media3/PlaybackArtworkTest.kt
+  s_6edab233312622::t_7b068ec68eaa7a 1-18
+benchmark/build.gradle.kts
+  s_6edab233312622::t_428e950cf36783 33
+core/designsystem/src/main/kotlin/dev/biliglass/designsystem/components/BiliIcons.kt
+  s_6edab233312622::t_4218780543014c 16,19,22,25,28,31,34,37,40,43,46,49,52,55,58,61,64,67,70,73,76,79,82,85,88,91,94,97,100,103,106,109,112,115,118,121,124,127,130-250
+core/designsystem/src/main/kotlin/dev/biliglass/designsystem/components/Components.kt
+  s_548604a1341de7::t_c67313570493d7 40,51,61,245,250,278,282,416,421,426
+core/designsystem/src/main/kotlin/dev/biliglass/designsystem/components/GlassControls.kt
+  s_548604a1341de7::t_af33c082f37add 266,275,280,792,801,810
+core/designsystem/src/main/kotlin/dev/biliglass/designsystem/scaffold/GlassTabRow.kt
+  s_548604a1341de7::t_b1d46f0860cc2f 54,95,97,173-174,192
+core/designsystem/src/main/kotlin/dev/biliglass/designsystem/scaffold/PagerTabRow.kt
+  s_548604a1341de7::t_0fcb35bc3f8222 3-5,7,57,174-186
+core/designsystem/src/main/kotlin/dev/biliglass/designsystem/theme/Motion.kt
+  s_548604a1341de7::t_d7cfbde360138d 5,7,27,30,33-36,39,42,48,51,54,57,66-81
+core/designsystem/src/main/kotlin/dev/biliglass/designsystem/theme/PressFeedback.kt
+  s_548604a1341de7::t_86aab7b94033d1 44-47,81-86,113-117,135-139,197-201
+core/designsystem/src/test/kotlin/dev/biliglass/designsystem/components/BiliIconsTest.kt
+  s_6edab233312622::t_7451c43bbd1daf 1-22
+core/designsystem/src/test/kotlin/dev/biliglass/designsystem/theme/ThemeOptionsTest.kt
+  s_548604a1341de7::t_763cad4d49ad00 96-99
+scripts/screenshot_all_ui.py
+  s_548604a1341de7::t_df4aa6ab586aa3 412-414
+scripts/screenshot_lib/plan_extra.py
+  s_548604a1341de7::t_2977e41a46b876 94,166-167,172-174,204-209,211,213-214,353,493-495,515,523,542,547,551-557,616,625,651-655,716
+scripts/screenshot_lib/plan_main.py
+  s_6edab233312622::t_338b8668113b57 471,558-559,600-607,664,749-756,799-803,805-813,831,833-838,841,983-990,993-999,1005-1015,1018-1021,1023-1051,1053-1058,1060-1080,1082-1140,1142-1154,1156-1176,1214,1224,1274-1275,1874-1876
+scripts/screenshot_lib/state_catalog.json
+  s_6edab233312622::t_48431004fb40a0 1002,1006
+app/src/main/kotlin/dev/biliglass/feature/library/LaterPage.kt
+  s_c4efaa1d49d16a::t_d5388fef78bd39 3,562,565,571-575,1014,1023,1110,1115,1119
+app/src/main/kotlin/dev/biliglass/feature/video/VideoDetailOverview.kt
+  s_5d75726fd31db4::t_ffda4934e922b7 4-6,9-10,33,37,99,194,240,253,263,273,282,293,302,308,319,332,342,359-375,383,389-399,563,585,697-703,706,708-710,803-809,836-841,844-861,912,914-915,917-919,921-923,988-992,1000,1004-1017,1035-1036,1043,1135-1136,1141-1148,1150-1177,1179-1180,1182,1184-1193,1195-1196,1198,1200-1202,1205-1216,1218-1225,1232,1235-1237,1239,1243-1248,1251-1254,1258,1804-1805,1816,1821-1822,1874,1877,1895-1896
+app/src/main/kotlin/dev/biliglass/feature/video/player/PlayerVideoActions.kt
+  s_1df5cf0ff334f5::t_80c3a8e8942bcc 51
+app/src/main/kotlin/dev/biliglass/platform/android/SystemShare.kt
+  s_1df5cf0ff334f5::t_40d705414726aa 1-39
+app/src/test/kotlin/dev/biliglass/data/interaction/InteractionRepositoryTest.kt
+  s_1df5cf0ff334f5::t_3564f5273ee93d 218
+app/src/test/kotlin/dev/biliglass/platform/android/SystemShareTest.kt
+  s_1df5cf0ff334f5::t_df874c74733bc5 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db7e1eef997729dbba6e9efae575f2a09e1dcc4b",
+  "prompts": {},
+  "sessions": {
+    "s_1df5cf0ff334f5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2caa1-f52d-7b82-82da-b64f43077365",
+        "model": "unknown"
+      },
+      "human_author": "FantasyDream <24907641+FantasyDream@users.noreply.github.com>"
+    },
+    "s_3504d70e8d4725": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb5a-8ee2-7643-8c2c-ce4576c2a76d",
+        "model": "vercel/deepseek/deepseek-v4.1-flash-1214"
+      },
+      "human_author": "FantasyDream <24907641+FantasyDream@users.noreply.github.com>"
+    },
+    "s_35c1ba2c02f7cf": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cb49-120f-7f50-adcc-4f642f94a866",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "FantasyDream <24907641+FantasyDream@users.noreply.github.com>"
+    },
+    "s_548604a1341de7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c774-8761-74d2-86be-f12ee22c1669",
+        "model": "codex/gpt-6.3-astra"
+      },
+      "human_author": "FantasyDream <24907641+FantasyDream@users.noreply.github.com>"
+    },
+    "s_5d75726fd31db4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2caa1-f4a5-7f31-b6a3-4334137ae704",
+        "model": "unknown"
+      },
+      "human_author": "FantasyDream <24907641+FantasyDream@users.noreply.github.com>"
+    },
+    "s_6edab233312622": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2caa1-c27f-79e3-9ffc-77819769f533",
+        "model": "codex/gpt-6.3-astra"
+      },
+      "human_author": "FantasyDream <24907641+FantasyDream@users.noreply.github.com>"
+    },
+    "s_c4efaa1d49d16a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2caa1-f4e7-7533-b3fd-4cf3da799391",
+        "model": "unknown"
+      },
+      "human_author": "FantasyDream <24907641+FantasyDream@users.noreply.github.com>"
+    }
+  }
+}
