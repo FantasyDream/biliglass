@@ -474,13 +474,13 @@ private fun TopicHeader(
                 modifier = Modifier.weight(1f),
             )
             TopicAction(
-                icon = BiliIcons.Favorite,
+                icon = BiliIcons.ThumbUp,
                 text = if (info.isLiked) "已赞 ${CountLabel(info.likeCount)}" else "赞 ${CountLabel(info.likeCount)}",
                 selected = info.isLiked,
                 onClick = onLike,
             )
             TopicAction(
-                icon = BiliIcons.Bookmark,
+                icon = BiliIcons.Star,
                 text = if (info.isFavorite) "已收藏 ${CountLabel(info.favoriteCount)}" else "收藏 ${CountLabel(info.favoriteCount)}",
                 selected = info.isFavorite,
                 onClick = onFavorite,

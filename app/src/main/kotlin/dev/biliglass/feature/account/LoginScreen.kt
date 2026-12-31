@@ -1,5 +1,8 @@
 package dev.biliglass.feature.account
 
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -619,6 +622,7 @@ private fun LoginModeSelector(
             .fillMaxWidth()
             .clip(Corners.full)
             .background(colors.inset)
+            .selectableGroup()
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -631,7 +635,8 @@ private fun LoginModeSelector(
                     .heightIn(min = Dimens.MinTouchTarget)
                     .clip(Corners.full)
                     .background(if (selected) colors.emphasis else Color.Transparent, Corners.full)
-                    .clickable(
+                    .selectable(
+                        selected = selected,
                         role = Role.Tab,
                         onClick = { onSelect(method) },
                     ),
@@ -639,6 +644,7 @@ private fun LoginModeSelector(
             ) {
                 Text(
                     text = method.label,
+                    overflow = TextOverflow.Ellipsis,
                     style = TextStyles.label,
                     color = if (selected) colors.onEmphasis else colors.textSecondary,
                     maxLines = 1,
@@ -712,7 +718,6 @@ private fun QrLoginContent(
             style = TextStyles.bodyCompact,
             color = if (statusIsError) colors.warning else colors.text,
             textAlign = TextAlign.Center,
-            maxLines = 2,
         )
     }
     Spacer(Modifier.height(12.dp))

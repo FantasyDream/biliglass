@@ -6,6 +6,12 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
+import dev.biliglass.designsystem.theme.LocalMotionConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.key
@@ -74,6 +80,29 @@ private fun PlayerPanel.title(): String = when (this) {
     PlayerPanel.None -> ""
 }
 
+/** Only animate the panel layer on entry. Switching options keeps the surrounding surface still. */
+@Composable
+private fun Modifier.panelEntrance(fromEnd: Boolean): Modifier {
+    val motion = LocalMotionConfig.current
+    if (motion.instant) return this
+    val progress = remember { Animatable(0f) }
+    val layoutDirection = LocalLayoutDirection.current
+    LaunchedEffect(motion) {
+        progress.animateTo(1f, if (motion.reduceMotion) motion.fadeIn() else motion.present())
+    }
+    return graphicsLayer {
+        val amount = progress.value.coerceIn(0f, 1f)
+        alpha = amount
+        val distance = if (motion.reduceMotion) 0f else (1f - amount) * 24.dp.toPx()
+        translationY = if (fromEnd) 0f else distance
+        translationX = when {
+            !fromEnd -> 0f
+            layoutDirection == LayoutDirection.Rtl -> -distance
+            else -> distance
+        }
+    }
+}
+
 @Composable
 internal fun PlayerPortraitSettingsPanel(
     panel: PlayerPanel,
@@ -89,6 +118,7 @@ internal fun PlayerPortraitSettingsPanel(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .panelEntrance(fromEnd = false)
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(palette.surfaceBrush)
             .testTag("player_portrait_panel"),
@@ -120,6 +150,7 @@ internal fun PlayerFullscreenSettingsDrawer(
                 Column(
                     modifier = Modifier
                         .padding(8.dp)
+                        .panelEntrance(fromEnd = true)
                         .width(364.dp)
                         .fillMaxHeight()
                         .clip(RoundedCornerShape(22.dp))
@@ -422,23 +453,22 @@ private fun PlayerMorePanel(
                         onClose()
                     },
                 )
-                if (serviceRunning) {
+                if (serviceRunning || state.backgroundForCurrentVideo) {
                     add(
                         PlayerQuickAction(
                             label = "停止后台",
                             icon = PlayerPanelIcons.Stop,
                             selected = true,
                         ) {
-                            PlaybackService.stop(context)
+                            if (serviceRunning) PlaybackService.stop(context)
+                            viewModel.setBackgroundForCurrentVideo(false)
                             onClose()
                         },
                     )
                 } else {
                     add(
                         PlayerQuickAction("后台播放", PlayerPanelIcons.Headphones) {
-                            state.currentPlayable?.let { playable ->
-                                viewModel.keepBackgroundPlayback(context, playable)
-                            }
+                            if (state.currentPlayable != null) viewModel.setBackgroundForCurrentVideo(true)
                             onClose()
                         },
                     )
@@ -1090,7 +1120,7 @@ private fun PlayerQualityPanel(
 ) {
     PlayerSettingsSection(
         title = "清晰度",
-        description = "自动模式会根据网络与画面选择；不可用轨道会显示原因",
+        description = "自动模式会根据网络状况调整清晰度",
     ) {
         val options = PlaybackOptionPolicy.qualityOptions(
             playable = state.currentPlayable,
@@ -1100,11 +1130,7 @@ private fun PlayerQualityPanel(
             val selected = state.playbackPreferences.quality == option.key
             PlayerPanelOptionRow(
                 label = option.label,
-                description = when {
-                    !option.available -> option.reason ?: "当前视频未提供该清晰度"
-                    selected -> "当前使用"
-                    else -> "点击后切换清晰度"
-                },
+                description = if (option.available) null else option.reason ?: "当前视频未提供该清晰度",
                 selected = selected,
                 enabled = option.available,
                 onClick = { viewModel.setQuality(option.key) },
@@ -1121,7 +1147,7 @@ private fun PlayerQualityPanel(
     PlayerSettingsSection(
         title = "视频编码",
         description = "设备支持：" + viewModel.engine.capabilities.videoCodecs
-            .joinToString(" / ") { it.name.uppercase() },
+            .joinToString(" / ") { it.name.uppercase() } + "。切换编码可能需要重新加载。",
     ) {
         val options = PlaybackOptionPolicy.codecOptions(
             playable = state.currentPlayable,
@@ -1132,11 +1158,7 @@ private fun PlayerQualityPanel(
             val selected = state.playbackPreferences.codec == option.key
             PlayerPanelOptionRow(
                 label = option.label,
-                description = when {
-                    !option.available -> option.reason ?: "当前设备不支持该编码"
-                    selected -> "当前使用"
-                    else -> "切换后会在需要时重新取流"
-                },
+                description = if (option.available) null else option.reason ?: "当前设备不支持该编码",
                 selected = selected,
                 enabled = option.available,
                 onClick = { viewModel.setCodec(option.key) },

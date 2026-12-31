@@ -2,6 +2,7 @@ package dev.biliglass.feature.live
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -160,12 +161,12 @@ fun SuperChatCard(
                     )
                 }
                 if (onBlockUser != null) {
-                    Text(
-                        text = "屏蔽",
-                        style = TextStyles.footnote,
-                        color = fontColor.copy(alpha = 0.82f),
-                        modifier = Modifier.clickable(onClick = onBlockUser).padding(4.dp),
-                    )
+                    Box(
+                        modifier = Modifier.size(48.dp).clickable(role = Role.Button, onClick = onBlockUser),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("屏蔽", style = TextStyles.footnote, color = fontColor.copy(alpha = 0.82f))
+                    }
                 }
             }
             Spacer(Modifier.size(6.dp))

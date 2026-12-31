@@ -1,10 +1,12 @@
 package dev.biliglass.feature.search
 
+import dev.biliglass.designsystem.scaffold.selectTabPage
+import dev.biliglass.designsystem.theme.LocalMotionConfig
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,14 +15,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import dev.biliglass.feature.shell.LocalWindowLayout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,7 +34,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -41,15 +41,15 @@ import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -67,7 +67,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -79,6 +78,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -96,7 +96,6 @@ import dev.biliglass.data.search.SearchScope
 import dev.biliglass.designsystem.components.BiliIcons
 import dev.biliglass.designsystem.components.GlassButton
 import dev.biliglass.designsystem.components.GlassIconButton
-import dev.biliglass.designsystem.glass.hyperOsControlSurface
 import dev.biliglass.designsystem.glass.TranslucentSurface
 import dev.biliglass.designsystem.scaffold.ChromeStyle
 import dev.biliglass.designsystem.scaffold.GlassScaffold
@@ -108,7 +107,6 @@ import dev.biliglass.designsystem.scaffold.rememberScrollProgress
 import dev.biliglass.designsystem.theme.Corners
 import dev.biliglass.designsystem.theme.ExtendedTheme
 import dev.biliglass.designsystem.theme.Motion
-import dev.biliglass.designsystem.theme.PressFeedback
 import dev.biliglass.designsystem.theme.TextStyles
 import dev.biliglass.feature.feed.VideoRowCard
 import dev.biliglass.navigation.LocalNavigator
@@ -138,6 +136,7 @@ fun SearchPage(
     val viewModel: SearchViewModel = viewModel(key = "search_page", factory = factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
     val searchTypes = SearchContentType.entries
+    val tabMotion = LocalMotionConfig.current
     val pagerState = rememberPagerState(
         initialPage = searchTypes.indexOf(initialType ?: state.type).coerceAtLeast(0),
     ) { searchTypes.size }
@@ -219,7 +218,7 @@ fun SearchPage(
     }
 
     fun submitKeyword(word: String) {
-        val trimmed = word.trim()
+        val trimmed = state.resolveKeyword(word)
         if (trimmed.isEmpty()) {
             viewModel.clear()
             focusRequester.requestFocus()
@@ -247,72 +246,81 @@ fun SearchPage(
             shape = Corners.full,
             modifier = Modifier.fillMaxWidth().height(48.dp),
         ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(start = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = BiliIcons.Search,
-                contentDescription = null,
-                tint = colors.onSearchField,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            BasicTextField(
-                value = state.query,
-                onValueChange = viewModel::updateQuery,
-                singleLine = true,
-                textStyle = TextStyles.bodyCompact.copy(color = colors.text),
-                cursorBrush = SolidColor(colors.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { submitKeyword(state.query) }),
-                modifier = Modifier
-                    .weight(1f)
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { inputFocused = it.isFocused }
-                    .testTag("search_input"),
-                decorationBox = { innerTextField ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (state.query.isEmpty()) {
-                            Text(
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                text = state.defaultWord?.let { "搜索：$it" } ?: "搜索视频、番剧、UP 主",
-                                style = TextStyles.bodyCompact,
-                                color = colors.onSearchField,
-                            )
-                        }
-                        innerTextField()
-                    }
-                },
-            )
-            if (state.query.isNotEmpty()) {
-                Box(
+            Row(
+                modifier = Modifier.fillMaxSize().padding(start = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = BiliIcons.Search,
+                    contentDescription = null,
+                    tint = colors.onSearchField,
+                    modifier = Modifier.size(20.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                BasicTextField(
+                    value = state.query,
+                    onValueChange = viewModel::updateQuery,
+                    singleLine = true,
+                    textStyle = TextStyles.bodyCompact.copy(color = colors.text),
+                    cursorBrush = SolidColor(colors.accent),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submitKeyword(state.query) }),
                     modifier = Modifier
-                        .size(48.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Button,
-                            onClick = {
-                                viewModel.clear()
-                                focusRequester.requestFocus()
-                                keyboard?.show()
-                            },
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = BiliIcons.Close,
-                        contentDescription = "清空搜索",
-                        tint = colors.searchField,
-                        modifier = Modifier.size(18.dp).background(colors.textSecondary, Corners.full).padding(3.dp),
-                    )
+                        .weight(1f)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { inputFocused = it.isFocused }
+                        .testTag("search_input"),
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (state.query.isBlank()) {
+                                Text(
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    text = state.defaultWord ?: "搜索视频、番剧、UP 主",
+                                    style = TextStyles.bodyCompact,
+                                    color = colors.onSearchField,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+                if (state.query.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = {
+                                    viewModel.clear()
+                                    focusRequester.requestFocus()
+                                    keyboard?.show()
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = BiliIcons.Close,
+                            contentDescription = "清空搜索",
+                            tint = colors.searchField,
+                            modifier = Modifier.size(18.dp).background(colors.textSecondary, Corners.full).padding(3.dp),
+                        )
+                    }
                 }
-            } else {
-                Spacer(Modifier.width(12.dp))
+                val canSubmit = state.resolveKeyword(state.query).isNotEmpty()
+                Text(
+                    text = "搜索",
+                    style = TextStyles.nameCompact,
+                    color = if (canSubmit) colors.accent else colors.textDisabled,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .testTag(if (state.query.isBlank()) "search_default_word" else "search_submit")
+                        .clickable(enabled = canSubmit, role = Role.Button) { submitKeyword(state.query) }
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                )
             }
-        }
         }
     }
     GlassScaffold(
@@ -333,24 +341,18 @@ fun SearchPage(
             }
         },
     ) { padding ->
-        val bottomInset = padding.calculateBottomPadding()
-        val contentPadding = PaddingValues(
-            top = padding.calculateTopPadding(),
-            start = padding.calculateStartPadding(LocalLayoutDirection.current),
-            end = padding.calculateEndPadding(LocalLayoutDirection.current),
-        )
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding)
-                .imePadding(),
+            modifier = Modifier.fillMaxSize().then(
+                if (useDock) Modifier.padding(top = padding.calculateTopPadding())
+                    .navigationBarsPadding().imePadding().padding(bottom = SearchDockHeight)
+                else Modifier.padding(padding).imePadding(),
+            ),
         ) {
             val query = state.query.trim()
             when {
                 query.isEmpty() && state.submitted.isEmpty() -> SearchDiscovery(
                     state = state,
                     listState = discoveryState,
-                    bottomPadding = bottomInset,
                     onSubmit = ::submitKeyword,
                     onRemoveHistory = viewModel::removeHistory,
                     onClearHistory = viewModel::clearHistory,
@@ -361,8 +363,8 @@ fun SearchPage(
                 query != state.submitted -> SearchSuggestions(
                     state = state,
                     listState = suggestionState,
+                    fieldBelow = useDock,
                     query = query,
-                    bottomPadding = bottomInset,
                     onSubmit = ::submitKeyword,
                     onFill = { suggestion ->
                         viewModel.updateQuery(suggestion)
@@ -441,7 +443,7 @@ fun SearchPage(
                                 val index = searchTypes.indexOf(type)
                                 if (index >= 0) {
                                     coroutineScope.launch {
-                                        runCatching { pagerState.animateScrollToPage(index) }
+                                        runCatching { pagerState.selectTabPage(index, tabMotion) }
                                     }
                                 }
                             },
@@ -545,7 +547,6 @@ fun SearchPage(
                                                 state = state,
                                                 listState = resultsState,
                                                 topPadding = if (state.type.hasSecondaryFilters) filterHeight else 0.dp,
-                                                bottomPadding = bottomInset,
                                                 modifier = Modifier.fillMaxSize(),
                                                 onOpenVideo = { item -> routeFeedItem(navigator, item) },
                                                 onLoadMore = viewModel::loadMore,
@@ -610,7 +611,6 @@ fun SearchPage(
 private fun SearchDiscovery(
     state: SearchUiState,
     listState: LazyListState,
-    bottomPadding: Dp,
     onSubmit: (String) -> Unit,
     onRemoveHistory: (String) -> Unit,
     onClearHistory: () -> Unit,
@@ -626,35 +626,88 @@ private fun SearchDiscovery(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().pageScroll(listState).testTag("search_discovery"),
-        contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
     ) {
-        if (!state.defaultWord.isNullOrBlank()) {
-            item(key = "default_word") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        item(key = "scope_row") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+                SearchScope.entries.forEach { scope ->
+                    val icon = when (scope) {
+                        SearchScope.Favorites -> BiliIcons.Favorite
+                        SearchScope.History -> BiliIcons.History
+                        SearchScope.Later -> BiliIcons.Timer
+                        SearchScope.Follow -> BiliIcons.Follow
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f).clip(Corners.md)
+                            .testTag("search_scope_${scope.name.lowercase()}")
+                            .clickable(role = Role.Button, onClickLabel = "在${scope.label}中搜索") {
+                                onScopeSearch(scope)
+                            }.padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Icon(icon, null, Modifier.size(24.dp), tint = colors.text)
+                        Text(scope.label, style = TextStyles.caption, color = colors.text)
+                    }
+                }
+            }
+        }
+        if (state.history.isNotEmpty()) {
+            item(key = "history") {
+                var editing by rememberSaveable { mutableStateOf(false) }
+                SectionHeader("搜索历史") {
+                    if (editing) {
+                        SectionAction("清空", onClick = {
+                            editing = false
+                            onClearHistory()
+                        })
+                    }
+                    SectionAction(if (editing) "完成" else "管理", onClick = { editing = !editing })
+                }
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        .animateContentSize(Motion.settle()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = "猜你想搜",
-                        style = TextStyles.caption,
-                        color = colors.textSecondary,
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    SearchPillButton(
-                        text = state.defaultWord,
-                        onClick = { onSubmit(state.defaultWord) },
-                        textStyle = TextStyles.bodyCompact,
-                        modifier = Modifier.testTag("search_default_word"),
-                    )
+                    visibleHistory.forEach { word ->
+                        Box(
+                            modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp)
+                                .combinedClickable(
+                                    role = Role.Button,
+                                    onClickLabel = if (editing) "删除历史 $word" else "再次搜索 $word",
+                                    onLongClickLabel = "删除历史 $word",
+                                    onLongClick = { onRemoveHistory(word) },
+                                    onClick = { if (editing) onRemoveHistory(word) else onSubmit(word) },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Row(
+                                Modifier.background(colors.inset, Corners.sm)
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(word, style = TextStyles.label, color = colors.text,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false))
+                                if (editing) Icon(BiliIcons.Close, null,
+                                    Modifier.padding(start = 6.dp).size(14.dp), tint = colors.textSecondary)
+                            }
+                        }
+                    }
+                    if (hasMoreHistory) {
+                        SearchActionIcon(
+                            icon = if (historyExpanded) BiliIcons.ChevronUp else BiliIcons.ChevronDown,
+                            contentDescription = if (historyExpanded) "收起搜索历史" else "展开全部搜索历史",
+                            onClick = { historyExpanded = !historyExpanded },
+                        )
+                    }
                 }
             }
         }
         item(key = "hot_header") {
-            SectionHeader(
-                title = "大家都在搜",
-                action = "换一换",
-                onAction = onRotateHot,
-            )
+            SectionHeader("大家都在搜") {
+                SectionAction("换一换", onRotateHot, BiliIcons.Refresh)
+            }
         }
         if (state.hotError != null && state.hotWords.isNotEmpty()) {
             item(key = "hot_fallback_hint") {
@@ -699,11 +752,11 @@ private fun SearchDiscovery(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     row.forEachIndexed { column, word ->
-                        val rank = rowIndex * 2 + column + 1
+                        val rank = (state.hotOffset + rowIndex * 2 + column) % state.hotWords.size + 1
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(38.dp)
+                                .heightIn(min = 48.dp)
                                 .clickable(
                                     role = Role.Button,
                                     onClickLabel = "搜索 $word",
@@ -713,19 +766,17 @@ private fun SearchDiscovery(
                         ) {
                             Text(
                                 text = "$rank",
-                                style = TextStyles.caption.copy(
-                                    fontWeight = if (rank <= 3) FontWeight.SemiBold else FontWeight.Normal,
-                                ),
-                                color = if (rank <= 3) colors.text else colors.textDisabled,
+                                style = TextStyles.name,
+                                color = if (rank <= 3) colors.warning else colors.textSecondary,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.width(18.dp),
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = word,
-                                style = TextStyles.bodyCompact,
+                                style = TextStyles.bodyCompact.copy(lineBreak = LineBreak.Heading),
                                 color = colors.text,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )
@@ -735,91 +786,11 @@ private fun SearchDiscovery(
                 }
             }
         }
-        if (state.history.isNotEmpty()) {
-            item(key = "history_divider") {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .height(0.5.dp)
-                        .background(colors.divider),
-                )
-            }
-            item(key = "history_header") {
-                SectionHeader(
-                    title = "搜索历史",
-                    action = "清空",
-                    onAction = onClearHistory,
-                )
-            }
-            item(key = "history_chips") {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .animateContentSize(Motion.settle()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    visibleHistory.forEach { word ->
-                        HistoryChip(
-                            word = word,
-                            onSearch = { onSubmit(word) },
-                            onDelete = { onRemoveHistory(word) },
-                        )
-                    }
-                }
-            }
-            if (hasMoreHistory) {
-                item(key = "history_toggle") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = if (historyExpanded) "收起搜索历史" else "展开全部搜索历史",
-                                onClick = { historyExpanded = !historyExpanded },
-                            )
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = if (historyExpanded) "收起" else "展开全部（${state.history.size}）",
-                            style = TextStyles.label,
-                            color = colors.accent,
-                        )
-                    }
-                }
-            }
-        }
-        item(key = "scope_header") {
-            SectionHeader(title = "范围搜索")
-        }
-        item(key = "scope_row") {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                SearchScope.entries.forEach { scope ->
-                    SearchPillButton(
-                        text = scope.label,
-                        onClick = { onScopeSearch(scope) },
-                        textStyle = TextStyles.label,
-                        modifier = Modifier.testTag("search_scope_${scope.name.lowercase()}"),
-                    )
-                }
-            }
-        }
         if (state.recommendLoading || state.recommendError != null || state.recommendWords.isNotEmpty()) {
             item(key = "recommend_header") {
-                SectionHeader(
-                    title = "搜索发现",
-                    action = "换一批",
-                    onAction = onRefreshRecommend,
-                )
+                SectionHeader("搜索发现") {
+                    SectionAction("换一批", onRefreshRecommend, BiliIcons.Refresh)
+                }
             }
             when {
                 state.recommendLoading && state.recommendWords.isEmpty() -> item(key = "recommend_loading") {
@@ -841,22 +812,18 @@ private fun SearchDiscovery(
                             style = TextStyles.caption,
                             color = colors.textSecondary,
                         )
-                        SearchPillButton(text = "重试", onClick = onRefreshRecommend)
+                        SectionAction("重试", onRefreshRecommend)
                     }
                 }
                 else -> item(key = "recommend_words") {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            .testTag("search_recommend"),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    Column(Modifier.fillMaxWidth().testTag("search_recommend")) {
                         state.recommendWords.take(8).forEach { word ->
-                            SearchPillButton(
-                                text = word,
+                            SuggestionRow(
+                                icon = BiliIcons.Spark,
+                                text = AnnotatedString(word),
+                                emphasized = false,
+                                onClickLabel = "搜索 $word",
                                 onClick = { onSubmit(word) },
-                                textStyle = TextStyles.bodyCompact,
                             )
                         }
                     }
@@ -866,101 +833,29 @@ private fun SearchDiscovery(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HistoryChip(
-    word: String,
-    onSearch: () -> Unit,
-    onDelete: () -> Unit,
-) {
+private fun SectionHeader(title: String, actions: @Composable () -> Unit) {
     val colors = ExtendedTheme.colors
-    val press = remember { MutableInteractionSource() }
     Row(
-        modifier = Modifier
-            .padding(bottom = 6.dp)
-            .height(34.dp)
-            .hyperOsControlSurface(shape = Corners.full),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .height(34.dp)
-                .widthIn(min = 44.dp)
-                .combinedClickable(
-                    interactionSource = press,
-                    indication = PressFeedback.overlay(Corners.full),
-                    role = Role.Button,
-                    onClickLabel = "再次搜索 $word",
-                    onLongClickLabel = "删除历史 $word",
-                    onLongClick = onDelete,
-                    onClick = onSearch,
-                )
-                .padding(start = 12.dp, end = 4.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = word,
-                style = TextStyles.caption,
-                color = colors.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 224.dp),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(Corners.full)
-                .clickable(role = Role.Button, onClick = onDelete)
-                .semantics { contentDescription = "删除历史：$word" },
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.material.Icon(
-                imageVector = BiliIcons.Close,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(13.dp),
-            )
-        }
+        Text(title, style = TextStyles.name, color = colors.text, modifier = Modifier.weight(1f))
+        actions()
     }
 }
 
 @Composable
-private fun SectionHeader(
-    title: String,
-    action: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
+private fun SectionAction(text: String, onClick: () -> Unit, icon: ImageVector? = null) {
     val colors = ExtendedTheme.colors
     Row(
-        modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 16.dp),
+        modifier = Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
     ) {
-        Text(
-            text = title,
-            style = TextStyles.name,
-            color = colors.text,
-            modifier = Modifier.weight(1f),
-        )
-        if (action != null && onAction != null) {
-            Box(
-                modifier = Modifier
-                    .height(48.dp)
-                    .widthIn(min = 48.dp)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = action,
-                        onClick = onAction,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = action,
-                    style = TextStyles.label,
-                    color = colors.accent,
-                )
-            }
-        }
+        if (icon != null) Icon(icon, null, Modifier.size(15.dp), tint = colors.textSecondary)
+        Text(text, style = TextStyles.caption, color = colors.textSecondary)
     }
 }
 
@@ -969,15 +864,14 @@ private fun SearchSuggestions(
     state: SearchUiState,
     listState: LazyListState,
     query: String,
-    bottomPadding: Dp,
     onSubmit: (String) -> Unit,
     onFill: (String) -> Unit,
+    fieldBelow: Boolean,
 ) {
-    val colors = ExtendedTheme.colors
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().pageScroll(listState).testTag("search_suggestions"),
-        contentPadding = PaddingValues(bottom = bottomPadding + 24.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
     ) {
         item(key = "search_exact") {
             SuggestionRow(
@@ -990,29 +884,19 @@ private fun SearchSuggestions(
         }
         items(state.suggestions, key = { "suggest:$it" }) { suggestion ->
             SuggestionRow(
-                icon = if (LocalWindowLayout.current.showBottomBar && LocalWindowLayout.current.heightDp >= 480f) BiliIcons.FillBelow else BiliIcons.FillAbove,
+                icon = BiliIcons.Search,
                 text = highlightSuggestion(suggestion, query),
                 emphasized = false,
-                onClickLabel = "填入 $suggestion",
-                onClick = { onFill(suggestion) },
+                onClickLabel = "搜索 $suggestion",
+                onClick = { onSubmit(suggestion) },
                 trailing = {
-                    SearchSubmitIconButton(
-                        icon = BiliIcons.Search,
-                        contentDescription = "搜索 $suggestion",
-                        onClick = { onSubmit(suggestion) },
+                    SearchActionIcon(
+                        icon = if (fieldBelow) BiliIcons.FillBelow else BiliIcons.FillAbove,
+                        contentDescription = "填入 $suggestion",
+                        onClick = { onFill(suggestion) },
                     )
                 },
             )
-        }
-        if (state.suggestions.isEmpty()) {
-            item(key = "suggest_hint") {
-                Text(
-                    text = "按键盘搜索键搜索“$query”，或点第一行直接搜索",
-                    style = TextStyles.caption,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                )
-            }
         }
     }
 }
@@ -1089,7 +973,6 @@ private fun SearchResults(
     state: SearchUiState,
     listState: LazyListState,
     topPadding: Dp,
-    bottomPadding: Dp,
     modifier: Modifier = Modifier,
     onOpenVideo: (dev.biliglass.data.feed.FeedItem) -> Unit,
     onLoadMore: () -> Unit,
@@ -1123,13 +1006,13 @@ private fun SearchResults(
             start = 16.dp,
             top = topPadding,
             end = 16.dp,
-            bottom = bottomPadding + 24.dp,
+            bottom = 16.dp,
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(key = "search_summary") {
             Box(
-                modifier = Modifier.fillMaxWidth().height(26.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 26.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(

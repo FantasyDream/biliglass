@@ -1,6 +1,14 @@
 package dev.biliglass.navigation
 
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -34,7 +42,7 @@ import dev.biliglass.designsystem.theme.MotionConfig
 
 /**
  * Navigation 3 host for one root stack. On expanded windows a detail above a list shows side by
- * side; otherwise [NavDisplay] cross-fades pages.
+ * side. A single pane uses a short directional transition.
  */
 @Composable
 fun AppNavDisplay(
@@ -61,7 +69,8 @@ fun AppNavDisplay(
     content: @Composable (Destination) -> Unit,
 ) {
     val navigator = LocalNavigator.current
-    val transition = pageTransitions()
+    val motion = LocalMotionConfig.current
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val background = ExtendedTheme.colors.background
     val sceneStrategy = remember(twoPane) { TwoPaneSceneStrategy(twoPane) }
     val entryDecorators = listOf(
@@ -101,9 +110,9 @@ fun AppNavDisplay(
         modifier = modifier,
         onBack = { navigator.navigateUp() },
         sceneStrategies = listOf(sceneStrategy),
-        transitionSpec = { transition() },
-        popTransitionSpec = { transition() },
-        predictivePopTransitionSpec = { transition() },
+        transitionSpec = { pageTransition(motion, rtl = rtl, hold = ExitTransition.KeepUntilTransitionsFinished) },
+        popTransitionSpec = { pageTransition(motion, back = true, rtl = rtl) },
+        predictivePopTransitionSpec = { pageTransition(motion, back = true, rtl = rtl) },
     )
 }
 
@@ -150,11 +159,26 @@ internal fun shouldUseTwoPaneScene(
     belowIsVideoDetail: Boolean,
 ): Boolean = enabled && topIsVideoDetail && !belowIsVideoDetail
 
-@Composable
-internal fun pageTransitions(): () -> ContentTransform {
-    val motion = LocalMotionConfig.current
-    return remember(motion) { { pageTransition(motion) } }
-}
+private val PageEnterEase = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+private val PageExitEase = CubicBezierEasing(0.3f, 0f, 0.65f, 1f)
 
-internal fun pageTransition(motion: MotionConfig): ContentTransform =
-    fadeIn(motion.fadeIn()) togetherWith fadeOut(motion.fadeOut())
+internal fun pageTransition(
+    motion: MotionConfig,
+    back: Boolean = false,
+    rtl: Boolean = false,
+    hold: ExitTransition = ExitTransition.None,
+): ContentTransform {
+    if (motion.instant) return EnterTransition.None togetherWith ExitTransition.None
+    if (motion.reduceMotion) return fadeIn(motion.fadeIn()) togetherWith fadeOut(motion.fadeOut())
+
+    // Keep the underlying page opaque. Only the foreground slides and fades, even on a predictive pop.
+    val direction = if (rtl) -1 else 1
+    return if (back) {
+        val leave = slideOutHorizontally(tween(195, easing = PageExitEase)) { direction * (it / 10) }
+        (EnterTransition.None togetherWith (leave + fadeOut(tween(165, delayMillis = 30))))
+            .apply { targetContentZIndex = -1f }
+    } else {
+        val arrive = slideInHorizontally(tween(255, easing = PageEnterEase)) { direction * (it / 10) }
+        (arrive + fadeIn(tween(145))) togetherWith hold
+    }
+}

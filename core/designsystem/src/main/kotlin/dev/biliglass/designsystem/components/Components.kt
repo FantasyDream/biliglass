@@ -37,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -47,6 +48,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.biliglass.designsystem.glass.hyperOsControlFill
 import dev.biliglass.designsystem.glass.hyperOsControlRim
@@ -56,7 +58,7 @@ import dev.biliglass.designsystem.glass.liquidGlassSurface
 import dev.biliglass.designsystem.theme.Corners
 import dev.biliglass.designsystem.theme.Dimens
 import dev.biliglass.designsystem.theme.ExtendedTheme
-import dev.biliglass.designsystem.theme.Motion
+import dev.biliglass.designsystem.theme.LocalMotionConfig
 import dev.biliglass.designsystem.theme.PressFeedback
 import dev.biliglass.designsystem.theme.SmoothCornerShape
 import dev.biliglass.designsystem.theme.TextStyles
@@ -240,12 +242,12 @@ fun GlassSwitch(
             colors.isNightMode -> Color.White.copy(alpha = 0.18f)
             else -> colors.text.copy(alpha = 0.14f)
         },
-        Motion.snap(),
+        LocalMotionConfig.current.selection(),
         label = "switchTrack",
     )
     val offset by animateDpAsState(
         targetValue = if (checked) 21.dp else 3.dp,
-        animationSpec = Motion.snap(),
+        animationSpec = LocalMotionConfig.current.selection(),
         label = "switchThumb",
     )
     val thumbColor = when {
@@ -273,11 +275,11 @@ fun GlassSwitch(
             modifier = Modifier
                 .size(width = 48.dp, height = 26.dp)
                 .clip(Corners.full)
-                .background(track, Corners.full),
+                .drawBehind { drawRect(track) },
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = offset)
+                    .offset { IntOffset(offset.roundToPx(), 0) }
                     .padding(vertical = 3.dp)
                     .size(24.dp, 20.dp)
                     .background(thumbColor, Corners.full),
@@ -411,17 +413,17 @@ fun GlassChip(
     val softGlass = ExtendedTheme.visualStyle == VisualStyle.SoftGlass
     val background by animateColorAsState(
         hyperOsControlFill(selected = selected),
-        Motion.snap(),
+        LocalMotionConfig.current.selection(),
         label = "chipBg",
     )
     val rim by animateColorAsState(
         hyperOsControlRim(selected = selected),
-        Motion.snap(),
+        LocalMotionConfig.current.selection(),
         label = "chipRim",
     )
     val content by animateColorAsState(
         if (selected) colors.onInvertChip else colors.text,
-        Motion.snap(),
+        LocalMotionConfig.current.selection(),
         label = "chipContent",
     )
     val rimWidth = if (!softGlass && !selected) 0.75.dp else 0.5.dp

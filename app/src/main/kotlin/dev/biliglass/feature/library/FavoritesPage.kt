@@ -1,9 +1,9 @@
 package dev.biliglass.feature.library
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,10 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -42,16 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +58,7 @@ import dev.biliglass.data.network.WriteOutcome
 import dev.biliglass.data.session.AccountRole
 import dev.biliglass.designsystem.components.BiliIcons
 import dev.biliglass.designsystem.components.GlassButton
+import dev.biliglass.designsystem.components.GlassChip
 import dev.biliglass.designsystem.components.GlassDropdownItem
 import dev.biliglass.designsystem.components.GlassDropdownMenu
 import dev.biliglass.designsystem.components.GlassIconButton
@@ -139,8 +133,6 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
     var showCreateDialog by remember { mutableStateOf(false) }
     var editingFolder by remember { mutableStateOf<FavFolder?>(null) }
     var pendingDeleteFolder by remember { mutableStateOf<FavFolder?>(null) }
-    var pendingRemoveResource by remember { mutableStateOf<String?>(null) }
-    var pendingDeleteResources by remember { mutableStateOf<List<String>?>(null) }
     var showMovePicker by remember { mutableStateOf(false) }
     var moveFolders by remember { mutableStateOf<List<FavFolder>>(emptyList()) }
     var moveFoldersLoading by remember { mutableStateOf(false) }
@@ -172,7 +164,6 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
         order = "mtime"
         selectionMode = false
         selectedResources = emptySet()
-        pendingRemoveResource = null
         message = null
         messageIsError = false
         searchExpanded = false
@@ -195,7 +186,6 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
         contentAppendError = null
         selectionMode = false
         selectedResources = emptySet()
-        pendingRemoveResource = null
         searchExpanded = false
         focusManager.clearFocus()
         keyboard?.hide()
@@ -624,6 +614,10 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
         contentRefreshing = false
     }
 
+    LaunchedEffect(selectedFolder?.id, appliedKeyword, order) {
+        if (selectedFolder != null) contentListState.scrollToItem(0)
+    }
+
     LibraryLoadMoreEffect(
         listState = contentListState,
         itemCount = contentItems.size,
@@ -689,7 +683,7 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
                         icon = BiliIcons.ArrowBack,
                         contentDescription = "返回",
                         onClick = {
-                            if (activeFolder != null) closeFolder() else navigator.navigateUp()
+                            if (searchExpanded) closeSearch() else if (activeFolder != null) closeFolder() else navigator.navigateUp()
                         },
                     )
                 },
@@ -845,14 +839,20 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
                 },
                 content = {
                     if (loggedIn && activeFolder != null && searchExpanded) {
-                        FavoriteSearchRow(
+                        LibrarySearchRow(
                             value = keywordInput,
                             onValueChange = { keywordInput = it.take(60) },
+                            placeholder = "搜索收藏夹内容",
                             focusRequester = searchFocus,
                             onSubmit = {
                                 appliedKeyword = keywordInput.trim()
                                 closeSearch()
                             },
+                            onClear = {
+                                keywordInput = ""
+                                appliedKeyword = ""
+                            },
+                            inputTestTag = "favorite_search_input",
                         )
                     }
                 },
@@ -1036,6 +1036,31 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
                     ),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    if (appliedKeyword.isNotBlank()) {
+                        item(key = "fav_search_filter") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    text = "搜索：$appliedKeyword",
+                                    style = TextStyles.caption,
+                                    color = colors.textSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                GlassChip(
+                                    text = "清除搜索",
+                                    onClick = {
+                                        keywordInput = ""
+                                        appliedKeyword = ""
+                                    },
+                                )
+                            }
+                        }
+                    }
                     item(key = "fav_header") {
                         val info = folderInfo ?: activeFolder
                         Text(
@@ -1051,16 +1076,17 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
                     }
                     if (selectionMode) {
                         item(key = "fav_selection") {
-                            Row(
+                            var confirmingRemoval by remember(activeFolder.id, selectedResources) { mutableStateOf(false) }
+                            FlowRow(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState())
                                     .padding(vertical = 2.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Text(
                                     text = "已选 ${selectedResources.size}",
+                                    modifier = Modifier.align(Alignment.CenterVertically),
                                     style = TextStyles.caption,
                                     color = colors.textSecondary,
                                 )
@@ -1081,11 +1107,18 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
                                     },
                                 )
                                 GlassButton(
-                                    text = "删除所选（${selectedResources.size}）",
+                                    destructive = true,
+                                    text = if (confirmingRemoval) "确认移除 ${selectedResources.size} 项" else "删除所选（${selectedResources.size}）",
                                     prominent = false,
                                     enabled = selectedResources.isNotEmpty() && !busy,
-                                    onClick = { pendingDeleteResources = selectedResources.toList() },
+                                    onClick = {
+                                        if (confirmingRemoval) removeResources(selectedResources.toList())
+                                        confirmingRemoval = !confirmingRemoval
+                                    },
                                 )
+                                if (confirmingRemoval) {
+                                    GlassButton(text = "取消", prominent = false, onClick = { confirmingRemoval = false })
+                                }
                                 GlassButton(
                                     text = if (moveFoldersLoading) "加载中…" else "移动所选",
                                     prominent = false,
@@ -1166,7 +1199,7 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
                                                 onClick = {
                                                     if (!busy) {
                                                         rowMenuExpanded = false
-                                                        pendingRemoveResource = media.resourceKey
+                                                        removeResources(listOf(media.resourceKey))
                                                     }
                                                 },
                                             )
@@ -1382,34 +1415,6 @@ fun FavoritesPage(modifier: Modifier = Modifier) {
         )
     }
 
-    pendingDeleteResources?.let { resources ->
-        LibraryConfirmDialog(
-            title = "删除所选收藏",
-            message = "将从当前收藏夹移除 ${resources.size} 个内容，此操作不可撤销。",
-            confirmLabel = "删除",
-            onConfirm = {
-                pendingDeleteResources = null
-                removeResources(resources)
-            },
-            onDismiss = { pendingDeleteResources = null },
-            destructive = true,
-        )
-    }
-
-    pendingRemoveResource?.let { resourceKey ->
-        LibraryConfirmDialog(
-            title = "取消收藏",
-            message = "将从当前收藏夹移除该内容，此操作不可撤销。",
-            confirmLabel = "移除",
-            onConfirm = {
-                pendingRemoveResource = null
-                removeResources(listOf(resourceKey))
-            },
-            onDismiss = { pendingRemoveResource = null },
-            destructive = true,
-        )
-    }
-
     if (pendingCleanInvalid) {
         LibraryConfirmDialog(
             title = "清理失效收藏",
@@ -1587,67 +1592,6 @@ private fun FavoriteFolderCover(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-    }
-}
-
-@Composable
-private fun FavoriteSearchRow(
-    value: String,
-    onValueChange: (String) -> Unit,
-    focusRequester: FocusRequester,
-    onSubmit: () -> Unit,
-) {
-    val colors = ExtendedTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp)
-                .clip(Corners.full)
-                .background(colors.searchField)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = BiliIcons.Search,
-                contentDescription = null,
-                tint = colors.onSearchField,
-                modifier = Modifier.size(19.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = TextStyles.bodyCompact.copy(color = colors.text),
-                cursorBrush = SolidColor(colors.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).focusRequester(focusRequester),
-                decorationBox = { inner ->
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = "搜索收藏夹内容",
-                                style = TextStyles.bodyCompact,
-                                color = colors.onSearchField,
-                                maxLines = 1,
-                            )
-                        }
-                        inner()
-                    }
-                },
-            )
-        }
-        GlassButton(
-            text = "搜索",
-            prominent = false,
-            onClick = onSubmit,
-        )
     }
 }
 

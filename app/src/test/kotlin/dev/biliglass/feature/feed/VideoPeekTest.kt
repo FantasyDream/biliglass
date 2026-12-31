@@ -47,7 +47,7 @@ class VideoPeekTest {
         assertEquals(listOf("later", "favorite", "share"), compact.items.map { it.id })
         assertEquals(listOf("稍后看", "收藏", "分享"), compact.items.map { it.label })
         assertEquals(
-            listOf(BiliIcons.Bookmark, BiliIcons.Favorite, BiliIcons.Share),
+            listOf(BiliIcons.Bookmark, BiliIcons.Star, BiliIcons.Share),
             compact.items.map { it.icon },
         )
     }

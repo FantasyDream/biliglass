@@ -109,7 +109,7 @@ class SearchRepository(
                 val terms = buildList {
                     tags.forEach { element ->
                         val tag = element as? JsonObject ?: return@forEach
-                        val term = tag["term"].asStringOrNull() ?: tag["value"].asStringOrNull()
+                        val term = serverSearchTerm(tag["term"].asStringOrNull(), tag["value"].asStringOrNull())
                         if (!term.isNullOrBlank() && term !in this) add(term)
                     }
                 }.take(10)
@@ -232,8 +232,7 @@ class SearchRepository(
     ).mapContract { envelope ->
         val data = envelope.data.asObjectOrNull()
             ?: throw ContractParseException("缺少对象字段: data")
-        (data.optStr("show_name") ?: data.optStr("name"))
-            ?.takeIf { it.isNotBlank() }
+        serverSearchTerm(data.optStr("name"), data.optStr("keyword"), data.optStr("show_name"))
             ?: throw ContractParseException("缺少默认搜索词")
     }
 
@@ -272,8 +271,7 @@ class SearchRepository(
 
     private fun parseHotList(items: List<JsonObject>): List<String> = buildList {
         items.forEach { obj ->
-            val word = obj.optStr("show_name")?.takeIf { it.isNotBlank() }
-                ?: obj.optStr("keyword")?.takeIf { it.isNotBlank() }
+            val word = serverSearchTerm(obj.optStr("keyword"), obj.optStr("show_name"))
             if (!word.isNullOrBlank() && word !in this) add(word)
         }
     }.take(20)
@@ -315,3 +313,15 @@ class SearchRepository(
         const val ALL_SEARCH_PATH = "/x/web-interface/wbi/search/all/v2"
     }
 }
+
+// Only server-provided words carry freshness labels. Never rewrite text typed by the user.
+private const val RelativeTime = """[0-9]+\s*(?:秒钟?|分钟|小时|天|周|个月|年)前"""
+private const val TimeLabel = """[(（\[【]?\s*$RelativeTime\s*[)）\]】]?"""
+private val freshnessLabel = Regex(
+    """^$TimeLabel(?:\s*[·•|｜-]\s*|\s+)|\s*[·•|｜-]?\s*$TimeLabel$""",
+)
+
+private fun serverSearchTerm(vararg fields: String?): String? =
+    fields.firstNotNullOfOrNull { field ->
+        field?.trim()?.replace(freshnessLabel, "")?.trim()?.takeIf(String::isNotEmpty)
+    }

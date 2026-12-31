@@ -91,7 +91,7 @@ def raw_toggle_near(title_node):
 
 
 def find_toggle_and_title(title, max_scrolls=8, direction='down'):
-    node = scroll_find_text(title, max_scrolls=max_scrolls, direction=direction)
+    node = scroll_find_text(title, max_scrolls=max_scrolls, direction=direction, ymax=2220)
     if not node:
         return None, None
     return node, raw_toggle_near(node)
@@ -163,20 +163,15 @@ def video_show_controls():
     for _ in range(3):
         if b.find_node('更多', role='desc', exact=True, ymin=80, ymax=360):
             return True
-        # 播放器中央轻点切换控制层；不触发播放/暂停。
-        b.tap_xy(540, 430, wait=0.55)
+        # 避开中央的播放 / 暂停按钮。
+        b.tap_xy(260, 405, wait=0.55)
     return bool(b.find_node('更多', role='desc', exact=True, ymin=80, ymax=360))
 
 
 def player_open_settings():
-    if not video_show_controls():
-        raise RuntimeError('player controls not visible')
-    node = b.find_node('更多', role='desc', exact=True, ymin=80, ymax=360)
-    if not node:
-        raise RuntimeError('player more button missing')
-    b.tap_node(node, 'player more', wait=1.1)
-    if not b.wait_text('播放设置', timeout=4.0, role='text', exact=True):
-        raise RuntimeError('player settings panel not visible')
+    from .plan_main import open_player_settings
+
+    open_player_settings()
 
 
 def player_close_all():
@@ -206,11 +201,17 @@ def player_open_sub(label):
     raise RuntimeError(f'player menu item missing: {label}')
 
 
+def video_scroll_up(times):
+    # 滑动起点要低于播放器，避免触发亮度和音量手势。
+    for _ in range(times):
+        b.swipe(540, 1000, 540, 2070, 360, 0.5)
+
+
 def detail_more_menu():
-    node = b.find_node('更多操作', role='desc', exact=True, ymin=700, ymax=1300)
+    node = b.find_node('更多操作', role='desc', exact=True, ymin=700, ymax=2020)
     if not node:
-        list_scroll_up(3, 0.5)
-        node = b.find_node('更多操作', role='desc', exact=True, ymin=700, ymax=1300)
+        video_scroll_up(3)
+        node = b.find_node('更多操作', role='desc', exact=True, ymin=700, ymax=2020)
     if not node:
         raise RuntimeError('detail more action missing')
     b.tap_node(node, 'detail more', wait=1.0)
@@ -349,7 +350,7 @@ def stage_video_extra():
                 break
             list_scroll_down(1, 0.75)
 
-        list_scroll_up(8, 0.45)
+        video_scroll_up(8)
         detail_more_menu()
         snap('226-video-detail-more-menu-new', '视频详情 · 更多操作菜单（新布局）')
         node = b.find_node('提交空降片段', role='text', exact=True)
@@ -489,7 +490,9 @@ def stage_player_panels():
             snap('246-player-advanced-background', '播放器 · 高级设置 · 自动画中画/后台播放保活/自动全屏/全屏方向')
             list_scroll_down(1, 0.6)
             snap('247-player-advanced-background-lower', '播放器 · 高级设置 · 播放与后台下半')
-        node = scroll_find_text('手势与控制栏', max_scrolls=4, direction='down')
+        # 高级设置顶部在播放器下方，从面板内部下拉回到第一组。
+        b.swipe(540, 1200, 540, 2000, 450, wait=0.7)
+        node = b.find_node('手势与控制栏', role='text', exact=True)
         if node:
             b.tap_node(node, '手势与控制栏 section', wait=0.7)
             snap('248-player-control-preferences', '播放器 · 手势与控制栏（双击/滑动/底栏布局）')
@@ -509,7 +512,7 @@ def stage_queue():
     def queue():
         b.ensure_app(2.0)
         b.deeplink('bilibili://later', wait=4.0)
-        node = scroll_find_text('播放全部', max_scrolls=3, direction='down')
+        node = b.wait_text('播放全部', role='text', exact=True, timeout=8)
         if not node:
             raise RuntimeError('稍后再看页面没有播放全部按钮')
         b.tap_node(node, '播放全部', wait=6.0)
@@ -517,7 +520,7 @@ def stage_queue():
         if not node:
             raise RuntimeError('播放队列面板未出现')
         snap('260-video-play-queue-panel', '视频详情 · 播放队列面板（上一首/下一首/队列项）')
-        list_scroll_up(10, 0.4)
+        video_scroll_up(10)
         open_timeline_from_detail()
         tabs = [n for n in b.parse_nodes() if n['text'].strip() == '选集']
         if tabs:
@@ -536,19 +539,22 @@ def stage_comments():
     def open_comments():
         b.ensure_app(2.0)
         open_video(SAMPLES['chapters'], wait=5.8)
-        list_scroll_up(6, 0.4)
+        video_scroll_up(3)
         node = b.find_node('comments_preview_card', role='rid', exact=True)
         if not node:
             raise RuntimeError('comments preview card missing')
         b.tap_node(node, 'open comments', wait=2.6)
-        if not b.wait_text('发一条友善的评论…', timeout=6.0, role='text', exact=True):
+        if not b.wait_text('comments_panel', timeout=6.0, role='rid', exact=True):
             raise RuntimeError('comments panel not visible')
 
     def first_comment_more():
-        nodes = [n for n in b.parse_nodes() if n['desc'] == '更多操作' and 400 < n['center'][1] < 2050]
-        if not nodes:
-            raise RuntimeError('comment more button missing')
-        b.tap_node(sorted(nodes, key=lambda n: n['center'][1])[0], 'comment more', wait=0.8)
+        for _ in range(4):
+            node = b.find_node('更多操作', role='desc', exact=True, ymin=840, ymax=2100)
+            if node:
+                b.tap_node(node, 'comment more', wait=0.8)
+                return
+            b.swipe(540, 1770, 540, 1240, 420, wait=0.6)
+        raise RuntimeError('comment more button missing')
 
     def comments_states():
         open_comments()
@@ -607,7 +613,7 @@ def stage_comments():
             print('ERR [comment:replies] 当前评论列表未出现楼中楼回复入口')
 
         # 根评论编辑器
-        bar = b.find_node('发一条友善的评论…', role='text', exact=True)
+        bar = b.find_node('comment_composer_trigger', role='rid', exact=True)
         if bar:
             b.tap_node(bar, 'open root composer', wait=0.9)
             snap('276-comment-root-composer', '评论编辑器 · 根评论（表情/图片/同步到动态/@ UP 主）')
@@ -616,7 +622,7 @@ def stage_comments():
                 b.tap_node(emote, '表情', wait=2.2)
                 snap('277-comment-composer-emotes', '评论编辑器 · 表情包面板')
             b.back(1, 0.7)
-            if b.find_node('发一条友善的评论…', role='text', exact=True) is None:
+            if b.find_node('comment_composer_trigger', role='rid', exact=True) is None:
                 b.back(1, 0.6)
         else:
             print('ERR [comment:root-composer] 评论浮条未出现')
@@ -642,7 +648,11 @@ def stage_comments():
         b.restart_app(wait=4.5)
         b.bottom_tab('动态', wait=3.0)
         b.sleep(1.5)
-        b.tap_xy(360, 650, wait=4.0)
+        expand = b.find_node('全文', role='text', exact=True, ymin=350, ymax=1820)
+        if expand:
+            b.tap_node(expand, 'dynamic full text', wait=3.5)
+        else:
+            b.tap_xy(360, 580, wait=3.5)
         if not b.wait_text('动态详情', timeout=6.0, role='text', exact=True):
             raise RuntimeError('dynamic detail not opened')
         snap('279-dynamic-detail-refactored', '动态详情 · 重构顶部与互动栏')
@@ -703,6 +713,7 @@ def stage_dynamics_extra():
 
         # 预约卡片
         try:
+            # 投票折叠后，预约行可能停在导航栏下方。
             set_toggle('附带预约', True, max_scrolls=8, direction='down')
             snap('294-dynamics-compose-reserve', '发布动态 · 预约卡片（标题/开始分钟数/创建预约）')
             node = scroll_find_text('附带预约', max_scrolls=2, direction='up')

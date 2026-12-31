@@ -237,6 +237,7 @@ data class VideoDetailUiState(
     val danmakuClosedByOwner: Boolean = false,
     val audioOnly: Boolean = false,
     val playbackPreferences: PlaybackPreferences = PlaybackPreferences(),
+    val backgroundForCurrentVideo: Boolean = false,
     val playbackSpeed: Float = 1f,
     val temporarySpeedActive: Boolean = false,
     val repeatMode: PlaybackRepeatMode = PlaybackRepeatMode.Off,
@@ -274,7 +275,10 @@ data class VideoDetailUiState(
     val isFullscreen: Boolean = false,
     val locked: Boolean = false,
     val controlsVisible: Boolean = true,
-)
+) {
+    val allowsBackgroundPlayback: Boolean
+        get() = backgroundForCurrentVideo || playbackPreferences.backgroundPlayback
+}
 
 data class CommentReplyUiState(
     val items: List<ReplyDto> = emptyList(),
@@ -414,7 +418,6 @@ class VideoDetailViewModel(
     private var progressSessionOrder = 0L
     private var lastEndedGeneration = -1L
     private val playbackGate = VideoPlaybackGate()
-    private var backgroundHandoffRequested = false
     private var surfaceView: SurfaceView? = null
     private var savedSpeedBeforeLongPress = 1f
     private var lastDanmakuSendAtMillis = 0L
@@ -2585,6 +2588,13 @@ class VideoDetailViewModel(
     fun setPlaybackVisibility(pageActive: Boolean, blockBackground: Boolean = false) {
         val resume = playbackGate.setVisibility(pageActive, blockBackground, engine.playWhenReady)
         if (!playbackGate.allowed) {
+            // Only a deliberate departure from the detail needs a separate queue player.
+            val current = _state.value
+            if (!pageActive && current.backgroundForCurrentVideo && engine.playWhenReady &&
+                !PlaybackService.isRunning() && current.currentPlayable != null
+            ) {
+                startBackgroundQueue(current.currentPlayable)
+            }
             engine.pause()
             engine.setLocalMediaControls(false)
             flushPendingProgress()
@@ -2605,7 +2615,6 @@ class VideoDetailViewModel(
                 ?.coerceAtLeast(0L)
             if (positionMs != null) PlaybackService.pause(app)
             PlaybackService.stop(app)
-            backgroundHandoffRequested = false
             if (positionMs != null) progressSessionOrder++
             engine.setLocalMediaControls(true)
             videoScope.launch {
@@ -2627,14 +2636,18 @@ class VideoDetailViewModel(
             return null
         }
         PlaybackService.stop(app)
-        backgroundHandoffRequested = false
         engine.setLocalMediaControls(true)
         return engine.play()
     }
 
     private fun updateVideoMetadata() {
         val detail = _state.value.detail
-        engine.setVideoMetadata(detail?.title.orEmpty(), detail?.owner?.name)
+        engine.setVideoMetadata(detail?.title.orEmpty(), detail?.owner?.name, artworkUri())
+    }
+
+    private fun artworkUri(): String? {
+        val current = _state.value
+        return current.offlineCoverPath?.takeIf { it.isNotBlank() } ?: current.detail?.pic
     }
 
     fun setFullscreen(fullscreen: Boolean) {
@@ -2666,21 +2679,25 @@ class VideoDetailViewModel(
 
     fun cancelCapture() = captureController.cancelCapture()
 
-    fun keepBackgroundPlayback(context: Context, playable: Playable) {
-        val positionMs = _state.value.playback.positionMs.coerceAtLeast(0L)
+    fun setBackgroundForCurrentVideo(enabled: Boolean) {
+        _state.update { it.copy(backgroundForCurrentVideo = enabled) }
+        if (enabled && !engine.playWhenReady) togglePlay()
+    }
+
+    private fun startBackgroundQueue(playable: Playable) {
+        val positionMs = engine.livePositionMs().coerceAtLeast(0L)
         val started = PlaybackService.start(
-            context = context,
+            context = app,
             playable = playable,
             title = _state.value.detail?.title.orEmpty(),
+            author = _state.value.detail?.owner?.name,
+            artworkUri = artworkUri(),
             startPositionMs = positionMs,
             epId = activePgcEpId,
             seasonId = activePgcSeasonId,
         )
         if (!started) return
-        backgroundHandoffRequested = true
         playbackGate.cancelResume()
-        engine.pause()
-        engine.setLocalMediaControls(false)
         PlaybackServiceBridge.publishPlayback(
             contentId = playable.contentId,
             cid = playable.cid,
@@ -2689,49 +2706,22 @@ class VideoDetailViewModel(
         )
     }
 
-    /** Hands the active local playback to the media foreground service before going background. */
-    fun handoffToBackgroundPlayback(context: Context) {
-        if (backgroundHandoffRequested || PlaybackService.isRunning()) return
-        val current = _state.value
-        val playable = current.currentPlayable ?: return
-        if (!(engine.playWhenReady || current.playback.isPlaying || current.playback.state == PlaybackState.Playing)) {
-            return
+    /** Changing app visibility must not reopen the source or transfer audio focus. */
+    fun keepCurrentPlayerAlive() {
+        if (!PlaybackService.isRunning() && engine.playWhenReady) {
+            app.videoMediaControls.keepAlive()
         }
-        if (current.playback.state == PlaybackState.Idle || current.playback.state == PlaybackState.Released) return
-        val positionMs = engine.livePositionMs()
-            .takeIf { it > 0L }
-            ?: current.playback.positionMs.coerceAtLeast(0L)
-        val started = PlaybackService.start(
-            context = context,
-            playable = playable,
-            title = current.detail?.title.orEmpty(),
-            startPositionMs = positionMs,
-            epId = activePgcEpId,
-            seasonId = activePgcSeasonId,
-        )
-        if (!started) return
-        backgroundHandoffRequested = true
-        playbackGate.cancelResume()
-        engine.pause()
-        engine.setLocalMediaControls(false)
-        PlaybackServiceBridge.publishPlayback(
-            contentId = playable.contentId,
-            cid = playable.cid,
-            positionMs = positionMs,
-            isPlaying = true,
-        )
     }
 
     /** Reclaims a service-owned video when the detail page returns to the foreground. */
     fun restoreFromBackgroundPlayback() {
+        app.videoMediaControls.endKeepAlive()
         if (!PlaybackService.isRunning()) {
-            backgroundHandoffRequested = false
             return
         }
         val service = PlaybackServiceBridge.servicePlayback ?: return
         val playable = _state.value.currentPlayable
         if (activeCid <= 0L || service.cid != activeCid || playable == null || playable.cid != activeCid) return
-        backgroundHandoffRequested = false
         val positionMs = service.positionMs.coerceAtLeast(0L)
         val shouldPlay = service.isPlaying
         PlaybackService.pause(app)

@@ -310,8 +310,8 @@ class SearchRepositoryTest {
         server.enqueue(
             ok(
                 """{"code":0,"data":{"list":[
-                  {"keyword":"推荐词A","show_name":"推荐词A"},
-                  {"keyword":"推荐词B","show_name":"推荐词B"}
+                  {"keyword":"推荐词A","show_name":"展示文案 3小时前"},
+                  {"show_name":"推荐词B 2小时前"}
                 ]}}""",
             ),
         )
@@ -456,9 +456,33 @@ class SearchRepositoryTest {
         val legacyRequest = server.takeRequest()
         assertTrue(legacyRequest.requestUrl.toString().contains("/main/hotword"))
 
-        server.enqueue(ok("""{"code":0,"data":{"show_name":"默认搜索词","name":"fallback"}}"""))
+        server.enqueue(ok("""{"code":0,"data":{"show_name":"展示标题 3小时前","name":"默认搜索词"}}"""))
         val defaultWord = mockHot.defaultWord()
         assertEquals("默认搜索词", defaultWord.getOrNull()!!)
+    }
+
+    @Test
+    fun serverWordsPreferKeywordsAndRemoveFreshnessBeforeDeduplication() = runTest {
+        server.enqueue(ok("""{"code":0,"data":{"list":[
+            {"keyword":"实机演示","show_name":"宣传标题 2小时前"},
+            {"show_name":"实机演示（12 分钟前）"},
+            {"keyword":"   ","show_name":"赛事回顾·3小时前"},
+            {"show_name":"4小时前"},
+            {"show_name":"24小时前发生了什么"}
+        ]}}"""))
+        assertEquals(listOf("实机演示", "赛事回顾", "24小时前发生了什么"),
+            SearchRepository(api = repositoryApi()).hotWords().getOrNull())
+        server.enqueue(ok("""{"code":0,"data":{"show_name":"纪录片【2小时前】"}}"""))
+        assertEquals("纪录片", SearchRepository(api = repositoryApi()).defaultWord().getOrNull())
+    }
+
+    @Test
+    fun suggestionsStripFreshnessBeforeBeingFilledOrSubmitted() = runTest {
+        server.enqueue(ok("""{"code":0,"data":{"result":{"tag":[
+            {"term":"新闻 3小时前"}, {"value":"新闻"}, {"term":"5分钟前 · 回顾"}
+        ]}}}"""))
+        val terms = SearchRepository(api = repositoryApi()).suggest("新")
+        assertEquals(listOf("新闻", "回顾"), terms.getOrNull())
     }
 
     private fun repositoryApi(): ApiClient {

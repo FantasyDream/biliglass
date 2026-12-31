@@ -6,6 +6,16 @@ import kotlin.test.assertTrue
 
 class VideoBackgroundPlaybackPolicyTest {
     @Test
+    fun temporaryBackgroundPlaybackDoesNotChangeTheSavedPreference() {
+        val initial = VideoDetailUiState()
+        val temporary = initial.copy(backgroundForCurrentVideo = true)
+        assertTrue(temporary.allowsBackgroundPlayback)
+        assertFalse(temporary.playbackPreferences.backgroundPlayback)
+        assertFalse(temporary.copy(backgroundForCurrentVideo = false).allowsBackgroundPlayback)
+        assertTrue(initial.copy(playbackPreferences = initial.playbackPreferences.copy(backgroundPlayback = true)).allowsBackgroundPlayback)
+    }
+
+    @Test
     fun handsOffWhenBackgroundOrAudioOnlyPlaybackShouldKeepRunning() {
         assertTrue(
             VideoBackgroundPlaybackPolicy.shouldHandoff(

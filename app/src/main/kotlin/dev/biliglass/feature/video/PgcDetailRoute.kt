@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.pager.HorizontalPager
@@ -664,21 +665,20 @@ private fun PgcIntroTab(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text("选集", style = TextStyles.name, color = colors.text, modifier = Modifier.weight(1f))
-                    Text("共 ${pgc.episodes.size} 集", style = TextStyles.caption, color = colors.textSecondary)
-                    Text(
-                        text = if (episodesExpanded) "收起" else "全部 ${pgc.episodes.size} 集 ›",
-                        style = TextStyles.caption,
-                        color = colors.text,
-                        modifier = Modifier
-                            .clip(Corners.xs)
-                            .clickable(role = Role.Button) { episodesExpanded = !episodesExpanded }
-                            .padding(horizontal = 4.dp, vertical = 8.dp),
+                    DetailTextAction(
+                        text = if (episodesExpanded) "收起" else "全部 ${pgc.episodes.size} 集",
+                        onClick = { episodesExpanded = !episodesExpanded },
                     )
                 }
             }
             if (!episodesExpanded) {
                 item(key = "episodes_strip") {
+                    val strip = rememberLazyListState(activeEpisodeIndex.coerceAtLeast(0))
+                    LaunchedEffect(activeEpisodeIndex) {
+                        if (activeEpisodeIndex in pgc.episodes.indices) strip.scrollToItem(activeEpisodeIndex)
+                    }
                     LazyRow(
+                        state = strip,
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(vertical = 2.dp),

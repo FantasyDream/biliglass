@@ -41,10 +41,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Adapted from Oolong `core/designsystem/.../theme/PressFeedback.kt` (GPL v3).
  */
 object PressFeedback {
-    val PressedInset = 2.5.dp
-    const val MinPressedScale = 0.9f
-    const val MaxPressedScale = 0.985f
-    const val MinPressMillis = 100L
+    val PressedInset = 1.6.dp
+    const val MinPressedScale = 0.955f
+    const val MaxPressedScale = 0.993f
+    const val MinPressMillis = 68L
 
     val Overlay: IndicationNodeFactory = PressIndication(null)
     fun overlay(shape: Shape): IndicationNodeFactory = PressIndication(shape)
@@ -78,7 +78,12 @@ private class PressScaleNode(private var interactionSource: InteractionSource) :
     fun update(newSource: InteractionSource) {
         if (interactionSource === newSource) return
         interactionSource = newSource
-        if (isAttached) startCollecting()
+        if (isAttached) {
+            active = false
+            progress = null
+            invalidatePlacement()
+            startCollecting()
+        }
     }
 
     private fun startCollecting() {
@@ -105,7 +110,11 @@ private class PressScaleNode(private var interactionSource: InteractionSource) :
                         val press = pressing
                         releasing?.cancel()
                         releasing = launch {
-                            withTimeoutOrNull(PressFeedback.MinPressMillis) { press?.join() }
+                            if (interaction is PressInteraction.Release) {
+                                withTimeoutOrNull(PressFeedback.MinPressMillis) { press?.join() }
+                            } else {
+                                press?.cancel()
+                            }
                             anim.animateTo(0f, motion.release())
                             if (active && anim.value == 0f) {
                                 active = false
@@ -120,10 +129,14 @@ private class PressScaleNode(private var interactionSource: InteractionSource) :
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
-        if (!active) return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         val maxDim = maxOf(placeable.width, placeable.height).toFloat()
         val insetPx = PressFeedback.PressedInset.toPx()
         return layout(placeable.width, placeable.height) {
+            // Press changes invalidate placement only. Do not capture the idle state at measure time.
+            if (!active) {
+                placeable.place(0, 0)
+                return@layout
+            }
             placeable.placeWithLayer(0, 0) {
                 val p = progress?.value ?: 0f
                 if (p != 0f && maxDim > 0f) {
@@ -181,7 +194,11 @@ private class PressNode(
                         val press = pressing
                         releasing?.cancel()
                         releasing = launch {
-                            withTimeoutOrNull(PressFeedback.MinPressMillis) { press?.join() }
+                            if (interaction is PressInteraction.Release) {
+                                withTimeoutOrNull(PressFeedback.MinPressMillis) { press?.join() }
+                            } else {
+                                press?.cancel()
+                            }
                             anim.animateTo(0f, Motion.release()) { invalidateDraw() }
                         }
                     }

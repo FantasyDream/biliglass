@@ -215,7 +215,7 @@ class InteractionRepositoryTest {
     }
 
     @Test
-    fun favoriteFoldersTripleShareAndFollowBlockMapPayloads() = runTest {
+    fun favoriteFoldersTripleAndFollowBlockMapPayloads() = runTest {
         server.enqueue(
             json(
                 """{"code":0,"message":"0","data":{"list":[{"id":11,"mid":42,"attr":0,"title":"默认收藏夹","media_count":1,"fav_state":1},{"id":22,"mid":42,"attr":3,"title":"私密","media_count":1000,"fav_state":0}]}}""",
@@ -252,14 +252,6 @@ class InteractionRepositoryTest {
         val tripleRequest = server.takeRequest()
         assertEquals("/x/web-interface/archive/like/triple", tripleRequest.requestUrl?.encodedPath)
         assertEquals("100", form(tripleRequest)["aid"])
-
-        server.enqueue(json("""{"code":0,"message":"0","data":{"count":5}}"""))
-        val share = repo.share(aid = 100L, bvid = "BV1test")
-        assertTrue(share is WriteOutcome.Confirmed)
-        assertEquals(5, (share as WriteOutcome.Confirmed).value)
-        val shareRequest = server.takeRequest()
-        assertEquals("/x/web-interface/share/add", shareRequest.requestUrl?.encodedPath)
-        assertEquals("BV1test", form(shareRequest)["bvid"])
 
         server.enqueue(json("""{"code":0,"message":"0","data":null}"""))
         val followed = repo.follow(mid = 7L, followed = true)
@@ -335,27 +327,5 @@ class InteractionRepositoryTest {
         assertEquals(1, value.multiply)
         server.takeRequest()
         assertEquals("/x/web-interface/archive/relation", server.takeRequest().requestUrl?.encodedPath)
-    }
-
-    @Test
-    fun shareTimeoutComparesShareCountAgainstBaseline() = runTest {
-        server.enqueue(failure())
-        server.enqueue(json("""{"code":0,"message":"0","data":{"stat":{"share":6}}}"""))
-        val increased = repo.share(aid = 100L, baselineShareCount = 5)
-        assertTrue(increased is WriteOutcome.Confirmed)
-        assertEquals(6, (increased as WriteOutcome.Confirmed).value)
-        server.takeRequest()
-        val checkRequest = server.takeRequest()
-        assertEquals("/x/web-interface/view", checkRequest.requestUrl?.encodedPath)
-        assertEquals("100", checkRequest.requestUrl?.queryParameter("aid"))
-
-        server.enqueue(failure())
-        server.enqueue(json("""{"code":0,"message":"0","data":{"stat":{"share":5}}}"""))
-        val unchanged = repo.share(aid = 100L, baselineShareCount = 5)
-        assertTrue(unchanged is WriteOutcome.Uncertain)
-        assertEquals("share-unconfirmed", (unchanged as WriteOutcome.Uncertain).diagnosticId)
-        assertTrue(unchanged.error.message.contains("当前分享计数 5"))
-        server.takeRequest()
-        server.takeRequest()
     }
 }

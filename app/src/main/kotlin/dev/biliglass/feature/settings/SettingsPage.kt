@@ -1,5 +1,7 @@
 package dev.biliglass.feature.settings
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -723,18 +725,19 @@ private fun SettingRow(
 ) {
     val subtitle = if (rowEnabled) entry.subtitle else "${entry.subtitle}（需先满足前置设置）"
     when (entry.control) {
-        SettingControl.Toggle -> GlassSettingsRow(
-            title = entry.title,
-            subtitle = subtitle,
-            showDivider = showDivider,
-            trailing = {
-                GlassSwitch(
-                    checked = rawValue.equals("true", ignoreCase = true) || rawValue == "1",
-                    onCheckedChange = { checked -> onWrite(checked.toString(), null) },
-                    enabled = rowEnabled,
-                )
-            },
-        )
+        SettingControl.Toggle -> {
+            val checked = rawValue.equals("true", ignoreCase = true) || rawValue == "1"
+            GlassSettingsRow(
+                title = entry.title,
+                subtitle = subtitle,
+                showDivider = showDivider,
+                modifier = Modifier.toggleable(
+                    value = checked, enabled = rowEnabled, role = Role.Switch,
+                    onValueChange = { onWrite(it.toString(), null) },
+                ),
+                trailing = { GlassSwitch(checked, onCheckedChange = null, enabled = rowEnabled) },
+            )
+        }
         SettingControl.Choice -> ChoiceSettingRow(entry, rawValue, subtitle, rowEnabled, showDivider, onWrite)
         SettingControl.Action -> GlassSettingsRow(
             title = entry.title,
@@ -782,6 +785,8 @@ private fun ChoiceSettingRow(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     Text(
+                        modifier = Modifier.widthIn(max = 128.dp),
+                        overflow = TextOverflow.Ellipsis,
                         text = label,
                         style = TextStyles.label,
                         color = if (rowEnabled) colors.textSecondary else colors.textDisabled,
@@ -999,7 +1004,8 @@ private fun SettingActionChip(
 ) {
     GlassChip(
         text = text,
-        modifier = if (enabled) Modifier else Modifier.alpha(0.38f).semantics { disabled() },
+        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .then(if (enabled) Modifier else Modifier.alpha(0.38f).semantics { disabled() }),
         onClick = if (enabled) onClick else null,
     )
 }

@@ -1,5 +1,7 @@
 package dev.biliglass.feature.live
 
+import dev.biliglass.designsystem.scaffold.selectTabPage
+import dev.biliglass.designsystem.theme.LocalMotionConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -34,7 +36,8 @@ import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.foundation.selection.selectable
+import dev.biliglass.designsystem.scaffold.PagerTabRow
+import dev.biliglass.designsystem.scaffold.PagerTabLabel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -518,6 +521,7 @@ fun LiveDiscoveryPage(
     val sessions by app.accountStore.sessions.collectAsStateWithLifecycle()
     val account = sessions[AccountRole.Main]?.takeIf { it.isAuthenticated }?.accountId?.toString()
     LaunchedEffect(viewModel, account) { viewModel.setFollowingAccount(account) }
+    val tabMotion = LocalMotionConfig.current
     val pagerState = rememberPagerState(initialPage = state.mode.pageIndex) { LiveDiscoveryMode.entries.size }
     val recommendGridState = rememberLazyGridState()
     val followingGridState = rememberLazyGridState()
@@ -627,7 +631,7 @@ fun LiveDiscoveryPage(
             return@LaunchedEffect
         }
         try {
-            pagerState.animateScrollToPage(targetPage)
+            pagerState.selectTabPage(targetPage, tabMotion)
         } finally {
             pagerSync = pagerSync.finish(
                 generation = generation,
@@ -670,50 +674,19 @@ fun LiveDiscoveryPage(
                 title = null,
                 actionsInCapsule = false,
                 pinnedContent = {
-                    val colors = ExtendedTheme.colors
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        listOf(
-                            Triple(LiveDiscoveryMode.Recommend, "推荐", "live_mode_recommend"),
-                            Triple(LiveDiscoveryMode.Following, "关注", "live_mode_following"),
-                            Triple(LiveDiscoveryMode.Area, "分区", "live_mode_area"),
-                        ).forEach { (mode, label, tag) ->
-                            val selected = visibleMode == mode
-                            Box(
-                                modifier = Modifier
-                                    .height(44.dp)
-                                    .clip(Corners.sm)
-                                    .selectable(selected = selected, role = Role.Tab) { selectMode(mode) }
-                                    .padding(horizontal = 12.dp)
-                                    .testTag(tag),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = label,
-                                    style = TextStyles.body.copy(
-                                        fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Normal,
-                                    ),
-                                    color = if (selected) colors.text else colors.textSecondary,
-                                    maxLines = 1,
-                                )
-                                if (selected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .align(Alignment.BottomCenter)
-                                            .padding(bottom = 4.dp)
-                                            .width(14.dp)
-                                            .height(2.5.dp)
-                                            .clip(Corners.full)
-                                            .background(colors.text),
-                                    )
-                                }
-                            }
+                    PagerTabRow(
+                        tabCount = LiveDiscoveryMode.entries.size,
+                        selectedIndex = visibleMode.pageIndex,
+                        pagerPosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
+                        onSelect = { selectMode(liveDiscoveryModeForPage(it)) },
+                        tabTag = { index -> "live_mode_" + liveDiscoveryModeForPage(index).name.lowercase() },
+                    ) { index, _, emphasis ->
+                        val label = when (liveDiscoveryModeForPage(index)) {
+                            LiveDiscoveryMode.Recommend -> "推荐"
+                            LiveDiscoveryMode.Following -> "关注"
+                            LiveDiscoveryMode.Area -> "分区"
                         }
+                        PagerTabLabel(label, emphasis)
                     }
                 },
             )

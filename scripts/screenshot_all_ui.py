@@ -409,6 +409,9 @@ def validate_output(out_dir, catalog_path):
             errors.append(str(exc))
             continue
         expected_dims = (2400, 1080) if state == "30-live-room-fullscreen" else (1080, 2400)
+        # A video can follow the device orientation or switch to landscape.
+        if state == "66-video-player-fullscreen" and dims == (2400, 1080):
+            expected_dims = dims
         if dims != expected_dims:
             errors.append(
                 f"{filename}: dimensions {dims[0]}x{dims[1]} != {expected_dims[0]}x{expected_dims[1]}"

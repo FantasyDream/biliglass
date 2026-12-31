@@ -31,6 +31,9 @@ import dev.biliglass.designsystem.theme.Corners
 import dev.biliglass.designsystem.theme.LocalReduceMotion
 import dev.biliglass.designsystem.theme.Motion
 
+private val DockPadding = 12.dp
+internal val SearchDockHeight = 48.dp + DockPadding * 2
+
 /** Keep one editable field mounted while the keyboard moves and while results replace suggestions. */
 @Composable
 internal fun SearchDock(onClose: () -> Unit, field: @Composable () -> Unit) {
@@ -44,7 +47,7 @@ internal fun SearchDock(onClose: () -> Unit, field: @Composable () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime).union(WindowInsets.displayCutout))
-            .padding(12.dp),
+            .padding(DockPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

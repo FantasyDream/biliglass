@@ -999,15 +999,11 @@
       "light",
       "dark"
     ],
-    "69b-video-coin-dialog": [
+    "69b-video-coin-inline": [
       "light",
       "dark"
     ],
-    "69c-video-favorite-dialog": [
-      "light",
-      "dark"
-    ],
-    "69d-video-share-dialog": [
+    "69c-video-favorite-inline": [
       "light",
       "dark"
     ],

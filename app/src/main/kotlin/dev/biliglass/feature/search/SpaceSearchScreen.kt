@@ -197,6 +197,13 @@ fun SpaceSearchScreen(
                             }
                         },
                     )
+                    if (state.keyword.isNotEmpty()) {
+                        GlassIconButton(
+                            icon = BiliIcons.Close,
+                            contentDescription = "清空搜索",
+                            onClick = { viewModel.updateKeyword("") },
+                        )
+                    }
                 }
                 Spacer(Modifier.width(8.dp))
                 GlassButton(

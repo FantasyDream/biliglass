@@ -84,6 +84,7 @@ import dev.biliglass.data.live.LiveEmote
 import dev.biliglass.data.live.LiveMessageType
 import dev.biliglass.data.live.SuperChatMessage
 import dev.biliglass.designsystem.components.BiliIcons
+import dev.biliglass.designsystem.components.GlassConfirmDialog
 import dev.biliglass.designsystem.theme.ExtendedTheme
 import dev.biliglass.designsystem.theme.TextStyles
 import dev.biliglass.feature.shell.LocalFullscreenPlayback
@@ -280,6 +281,23 @@ fun LiveRoomPage(
         )
         return
     }
+    var pendingBlock by remember(roomId) { mutableStateOf<Long?>(null) }
+    fun requestBlock(uid: Long) {
+        if (uid > 0) pendingBlock = uid
+    }
+    pendingBlock?.let { uid ->
+        GlassConfirmDialog(
+            title = "屏蔽这位用户？",
+            message = "将隐藏 UID $uid 的直播消息。登录后会同步到账号，可在直播设置中解除。",
+            confirmText = "屏蔽",
+            destructive = true,
+            onDismiss = { pendingBlock = null },
+            onConfirm = {
+                pendingBlock = null
+                controller.blockUser(uid)
+            },
+        )
+    }
     if (isFullscreen) {
         LiveFullscreenRoom(
             controller = controller,
@@ -302,7 +320,7 @@ fun LiveRoomPage(
             onMentionName = { mention(it) },
             onPickEmote = ::pickEmote,
             onDismissSuperChat = controller::dismissFullscreenSuperChat,
-            onBlockUser = controller::blockUser,
+            onBlockUser = ::requestBlock,
             onExitFullscreen = { isFullscreen = false },
             onOpenSettings = { showSettings = true },
             sleepTimerDeadlineMillis = sleepTimerDeadlineMillis,
@@ -410,7 +428,7 @@ fun LiveRoomPage(
                                 compact = true,
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                                 onUserClick = { mention(pinned.uname) },
-                                onBlockUser = { controller.blockUser(pinned.uid) },
+                                onBlockUser = { requestBlock(pinned.uid) },
                             )
                         }
                         if (chatMessages.isEmpty()) {
@@ -430,7 +448,7 @@ fun LiveRoomPage(
                                 listState = chatListState,
                                 dark = false,
                                 onMention = ::mentionMessage,
-                                onBlockUser = controller::blockUser,
+                                onBlockUser = ::requestBlock,
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -439,7 +457,7 @@ fun LiveRoomPage(
                         queue = superChats,
                         modifier = Modifier.fillMaxSize(),
                         onUserClick = { mention(it.uname) },
-                        onBlockUser = { controller.blockUser(it.uid) },
+                        onBlockUser = { requestBlock(it.uid) },
                     )
                     else -> LiveContributionRankPanel(
                         selectedType = state.contributionRankType,
@@ -1010,20 +1028,15 @@ private fun LiveChatRow(
             val uid = message.uid
             if (!message.isSelf && uid != null && uid > 0L) {
                 Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Button,
-                            onClick = { onBlockUser(uid) },
-                        ),
+                    modifier = Modifier.size(48.dp).clip(CircleShape)
+                        .clickable(role = Role.Button) { onBlockUser(uid) },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "屏蔽",
-                        style = TextStyles.micro,
-                        color = if (dark) Color.White.copy(alpha = 0.75f) else ExtendedTheme.colors.warning,
+                    Icon(
+                        imageVector = BiliIcons.MoreVert,
+                        contentDescription = "屏蔽 ${message.uname ?: uid}",
+                        tint = secondary,
+                        modifier = Modifier.size(18.dp),
                     )
                 }
             }

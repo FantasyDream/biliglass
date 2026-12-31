@@ -11,6 +11,28 @@ import kotlinx.coroutines.test.runTest
 @RunWith(RobolectricTestRunner::class)
 class LinkResolverTest {
     @Test
+    fun articleAndCollectionAliasesKeepTheirDestinationAndLongIds() {
+        val id = 9007199254740993L
+        for (url in listOf(
+            "http://www.bilibili.com/read/mobile?id=$id",
+            "https://m.bilibili.com/mobile/read/cv$id",
+            "https://www.bilibili.com/h5/note-app?cvid=$id",
+            "bilibili://article/mobile?id=$id",
+        )) assertEquals(url, LinkResolution.Open(ArticleDetail(id)), LinkResolver.resolve(url))
+        for (url in listOf(
+            "https://www.bilibili.com/read/mobile-readlist/rl$id",
+            "https://www.bilibili.com/list/readlist?list_id=$id",
+            "https://www.bilibili.com/articlelist/$id",
+            "https://www.bilibili.com/rl$id",
+            "bilibili://readlist/rl$id",
+        )) assertEquals(url, LinkResolution.Open(ArticleCollection(id)), LinkResolver.resolve(url))
+        val invalid = "https://www.bilibili.com/read/mobile?id=0"
+        assertEquals(LinkResolution.ControlledWeb(invalid), LinkResolver.resolve(invalid))
+        val external = "https://bilibili.com.example.org/read/cv1"
+        assertEquals(LinkResolution.External(external), LinkResolver.resolve(external))
+    }
+
+    @Test
     fun resolvesVideoAppAndWebLinks() {
         assertEquals(
             LinkResolution.Open(VideoDetail(bvid = "BV1xx411c7mD", page = 2, startMs = 90_000)),
@@ -245,7 +267,7 @@ class LinkResolverTest {
             LinkResolver.resolve("https://www.bilibili.com/playlist/pl123?bvid=BV1xx411c7mD"),
         )
         assertEquals(
-            LinkResolution.ControlledWeb("https://www.bilibili.com/read/readlist/rl123"),
+            LinkResolution.Open(ArticleCollection(123L)),
             LinkResolver.resolve("https://www.bilibili.com/read/readlist/rl123"),
         )
         assertEquals(

@@ -12,12 +12,11 @@ internal fun CollectionEpisode.isPlaying(
     return sameVideo(currentBvid, currentAid) && page == currentPage
 }
 
-internal fun List<CollectionEpisode>.visibleEpisodes(
-    currentIndex: Int, reversed: Boolean, expanded: Boolean,
-): List<CollectionEpisode> {
-    val ordered = if (reversed) asReversed() else this
-    if (expanded || size <= 12) return ordered
-    val selected = if (reversed && currentIndex >= 0) lastIndex - currentIndex else currentIndex
-    val start = (selected - 5).coerceIn(0, size - 12)
-    return ordered.subList(start, start + 12)
+internal const val EPISODE_PREVIEW_COUNT = 3
+
+/** Positions in display order, keeping the playing episode between its neighbours when possible. */
+internal fun episodePreview(size: Int, playingPosition: Int): IntRange {
+    val count = minOf(size, EPISODE_PREVIEW_COUNT)
+    val start = (playingPosition - count / 2).coerceIn(0, size - count)
+    return start until start + count
 }

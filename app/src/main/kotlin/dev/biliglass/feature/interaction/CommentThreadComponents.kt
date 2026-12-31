@@ -116,7 +116,8 @@ import dev.biliglass.feature.community.CommunityAvatar
 import dev.biliglass.feature.feed.formatCount
 import dev.biliglass.feature.video.CommentActionPolicy
 import dev.biliglass.media.AppImageLoader
-import dev.biliglass.platform.android.SystemBrowser
+import dev.biliglass.navigation.LocalNavigator
+import dev.biliglass.navigation.openAppLink
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -1103,6 +1104,7 @@ private fun FoldingSubReplyParagraph(
 ) {
     val colors = ExtendedTheme.colors
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     var unfolded by rememberSaveable(reply.rpid) { mutableStateOf(false) }
     var cut by remember(reply.rpid, reply.message) { mutableStateOf<Int?>(null) }
     val checked = remember(reply.rpid, reply.message) { BooleanArray(1) }
@@ -1189,7 +1191,7 @@ private fun FoldingSubReplyParagraph(
                     return@ClickableText
                 }
                 shown.getStringAnnotations("LINK", offset, offset).firstOrNull()?.let { ann ->
-                    SystemBrowser.open(context, ann.item)
+                    openAppLink(context, navigator, ann.item)
                 }
             },
             modifier = modifier,
@@ -1378,7 +1380,7 @@ fun CommentHeartButton(
             )
         }
         Icon(
-            imageVector = if (liked) BiliIcons.FavoriteFill else BiliIcons.Favorite,
+            imageVector = BiliIcons.ThumbUp,
             contentDescription = if (liked) "已赞" else "点赞",
             tint = tint,
             modifier = Modifier.size(16.dp),
@@ -1858,6 +1860,7 @@ fun CommentMessage(
 ) {
     val colors = ExtendedTheme.colors
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     val annotated = remember(message, maxDurationMs, colors.accent) {
         buildCommentMessage(message, maxDurationMs, colors.accent)
     }
@@ -1876,7 +1879,7 @@ fun CommentMessage(
                     return@ClickableText
                 }
                 annotated.getStringAnnotations("LINK", offset, offset).firstOrNull()?.let { annotation ->
-                    SystemBrowser.open(context, annotation.item)
+                    openAppLink(context, navigator, annotation.item)
                 }
             },
         )

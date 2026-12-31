@@ -1,5 +1,6 @@
 package dev.biliglass.feature.dynamics
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -337,7 +338,7 @@ fun DynamicDetailPage(
                 },
                 actions = {
                     DynamicFloatingPillAction(
-                        icon = if (current?.stats?.liked == true) BiliIcons.FavoriteFill else BiliIcons.Favorite,
+                        icon = BiliIcons.ThumbUp,
                         count = current?.stats?.likeCount ?: 0L,
                         label = if (current?.stats?.liked == true) "取消点赞" else "点赞",
                         selected = current?.stats?.liked == true,
@@ -625,10 +626,10 @@ fun DynamicDetailPage(
                                         )
                                     }
                                     if (vote.multiSelect && !expired && !vote.voted && loggedIn) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             vote.options.forEach { option ->
                                                 GlassChip(
-                                                    text = option.text.take(12),
+                                                    text = option.text,
                                                     selected = option.index in selectedVotes,
                                                     onClick = {
                                                         selectedVotes = when {
@@ -973,7 +974,7 @@ private fun DynamicFloatingPillAction(
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 48.dp)
             .pressScale(interaction)
             .clip(Corners.full)
             .clickable(

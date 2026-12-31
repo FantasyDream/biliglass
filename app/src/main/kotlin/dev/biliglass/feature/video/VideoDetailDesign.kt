@@ -1,6 +1,5 @@
 package dev.biliglass.feature.video
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,15 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -109,191 +101,33 @@ internal fun DetailLineIcon(
     contentDescription: String?,
     tint: Color,
     modifier: Modifier = Modifier.size(20.dp),
-    strokeWidth: Dp = 1.75.dp,
 ) {
-    val semanticsModifier = if (contentDescription == null) {
-        Modifier
-    } else {
-        Modifier.semantics { this.contentDescription = contentDescription }
-    }
-    val sharedIcon = when (glyph) {
+    val icon = when (glyph) {
         DetailGlyph.Back -> BiliIcons.ArrowBack
         DetailGlyph.Play -> BiliIcons.PlayArrow
         DetailGlyph.Pause -> BiliIcons.Pause
         DetailGlyph.Comment -> BiliIcons.Comment
         DetailGlyph.Danmaku -> BiliIcons.Danmaku
-        DetailGlyph.Share -> BiliIcons.Share
-        DetailGlyph.Favorite -> BiliIcons.Bookmark
+        DetailGlyph.Send -> BiliIcons.Send
+        DetailGlyph.More -> BiliIcons.More
+        DetailGlyph.Like -> BiliIcons.ThumbUp
+        DetailGlyph.Dislike -> BiliIcons.ThumbDown
+        DetailGlyph.Coin -> BiliIcons.Coin
+        DetailGlyph.Favorite -> BiliIcons.Star
+        DetailGlyph.Download -> BiliIcons.Download
         DetailGlyph.Clock -> BiliIcons.History
+        DetailGlyph.Share -> BiliIcons.Share
+        DetailGlyph.Eye -> BiliIcons.Eye
         DetailGlyph.ChevronDown -> BiliIcons.ChevronDown
         DetailGlyph.ChevronUp -> BiliIcons.ChevronUp
-        DetailGlyph.List -> BiliIcons.Sort
+        DetailGlyph.Spark -> BiliIcons.Spark
+        DetailGlyph.List -> BiliIcons.List
         DetailGlyph.Close -> BiliIcons.Close
         DetailGlyph.Check -> BiliIcons.Check
         DetailGlyph.Expand -> BiliIcons.Fullscreen
-        else -> null
+        DetailGlyph.Collapse -> BiliIcons.Collapse
     }
-    if (sharedIcon != null) {
-        Icon(sharedIcon, null, modifier.then(semanticsModifier), tint = tint)
-        return
-    }
-    Canvas(modifier = modifier.then(semanticsModifier)) {
-        val w = size.width
-        val h = size.height
-        val stroke = Stroke(
-            width = strokeWidth.toPx(),
-            cap = StrokeCap.Round,
-            join = StrokeJoin.Round,
-        )
-        fun p(x: Float, y: Float) = Offset(x * w, y * h)
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float) {
-            drawLine(tint, p(x1, y1), p(x2, y2), stroke.width, StrokeCap.Round)
-        }
-        fun circle(cx: Float, cy: Float, r: Float, filled: Boolean = false) {
-            drawCircle(
-                color = tint,
-                radius = r * size.minDimension,
-                center = p(cx, cy),
-                style = if (filled) androidx.compose.ui.graphics.drawscope.Fill else stroke,
-            )
-        }
-        fun polyline(vararg points: Pair<Float, Float>, close: Boolean = false) {
-            val path = Path().apply {
-                points.forEachIndexed { index, point ->
-                    if (index == 0) moveTo(point.first * w, point.second * h)
-                    else lineTo(point.first * w, point.second * h)
-                }
-                if (close) close()
-            }
-            drawPath(path, tint, style = stroke)
-        }
-
-        when (glyph) {
-            DetailGlyph.Back -> polyline(0.62f to 0.18f, 0.30f to 0.50f, 0.62f to 0.82f)
-            DetailGlyph.Play -> {
-                val path = Path().apply {
-                    moveTo(0.34f * w, 0.23f * h)
-                    lineTo(0.76f * w, 0.50f * h)
-                    lineTo(0.34f * w, 0.77f * h)
-                    close()
-                }
-                drawPath(path, tint)
-            }
-            DetailGlyph.Pause -> {
-                line(0.38f, 0.25f, 0.38f, 0.75f)
-                line(0.62f, 0.25f, 0.62f, 0.75f)
-            }
-            DetailGlyph.Comment -> {
-                drawRoundRect(
-                    color = tint,
-                    topLeft = p(0.16f, 0.19f),
-                    size = Size(0.68f * w, 0.52f * h),
-                    cornerRadius = CornerRadius(0.16f * size.minDimension),
-                    style = stroke,
-                )
-                polyline(0.34f to 0.71f, 0.29f to 0.86f, 0.48f to 0.71f)
-                line(0.34f, 0.42f, 0.66f, 0.42f)
-                line(0.34f, 0.55f, 0.56f, 0.55f)
-            }
-            DetailGlyph.Danmaku -> {
-                drawRoundRect(
-                    color = tint,
-                    topLeft = p(0.10f, 0.24f),
-                    size = Size(0.80f * w, 0.52f * h),
-                    cornerRadius = CornerRadius(0.13f * size.minDimension),
-                    style = stroke,
-                )
-                line(0.27f, 0.43f, 0.73f, 0.43f)
-                line(0.27f, 0.57f, 0.59f, 0.57f)
-                circle(0.72f, 0.58f, 0.035f, filled = true)
-            }
-            DetailGlyph.Send -> polyline(0.14f to 0.48f, 0.86f to 0.17f, 0.64f to 0.85f, 0.48f to 0.57f, close = true)
-            DetailGlyph.More -> {
-                circle(0.24f, 0.50f, 0.055f, filled = true)
-                circle(0.50f, 0.50f, 0.055f, filled = true)
-                circle(0.76f, 0.50f, 0.055f, filled = true)
-            }
-            DetailGlyph.Like, DetailGlyph.Dislike -> {
-                fun y(value: Float) = if (glyph == DetailGlyph.Like) value else 1f - value
-                polyline(.13f to y(.42f), .29f to y(.42f), .46f to y(.24f),
-                    .50f to y(.12f), .58f to y(.12f), .62f to y(.20f), .58f to y(.38f),
-                    .81f to y(.38f), .87f to y(.45f), .79f to y(.78f), .72f to y(.84f),
-                    .13f to y(.84f), close = true)
-                line(.29f, y(.42f), .29f, y(.84f))
-            }
-            DetailGlyph.Coin -> {
-                circle(0.50f, 0.50f, 0.32f)
-                line(0.39f, 0.38f, 0.61f, 0.38f)
-                line(0.50f, 0.38f, 0.50f, 0.64f)
-                line(0.39f, 0.55f, 0.61f, 0.55f)
-                line(0.56f, 0.60f, 0.61f, 0.65f)
-            }
-            DetailGlyph.Favorite -> polyline(.23f to .15f, .77f to .15f,
-                .77f to .85f, .50f to .67f, .23f to .85f, close = true)
-            DetailGlyph.Download -> {
-                line(0.50f, 0.16f, 0.50f, 0.64f)
-                polyline(0.32f to 0.47f, 0.50f to 0.65f, 0.68f to 0.47f)
-                polyline(0.20f to 0.68f, 0.20f to 0.82f, 0.80f to 0.82f, 0.80f to 0.68f)
-            }
-            DetailGlyph.Clock -> {
-                circle(0.50f, 0.50f, 0.33f)
-                polyline(0.50f to 0.29f, 0.50f to 0.52f, 0.67f to 0.62f)
-            }
-            DetailGlyph.Share -> {
-                val arrow = Path().apply {
-                    moveTo(.12f * w, .81f * h)
-                    quadraticTo(.14f * w, .38f * h, .54f * w, .32f * h)
-                    lineTo(.54f * w, .13f * h)
-                    lineTo(.89f * w, .46f * h)
-                    lineTo(.54f * w, .76f * h)
-                    lineTo(.54f * w, .58f * h)
-                    quadraticTo(.30f * w, .58f * h, .12f * w, .81f * h)
-                    close()
-                }
-                drawPath(arrow, tint, style = stroke)
-            }
-            DetailGlyph.Eye -> {
-                polyline(0.12f to 0.50f, 0.30f to 0.33f, 0.50f to 0.27f, 0.70f to 0.33f, 0.88f to 0.50f)
-                polyline(0.12f to 0.50f, 0.30f to 0.67f, 0.50f to 0.73f, 0.70f to 0.67f, 0.88f to 0.50f)
-                circle(0.50f, 0.50f, 0.10f)
-            }
-            DetailGlyph.ChevronDown -> polyline(0.22f to 0.37f, 0.50f to 0.65f, 0.78f to 0.37f)
-            DetailGlyph.ChevronUp -> polyline(0.22f to 0.63f, 0.50f to 0.35f, 0.78f to 0.63f)
-            DetailGlyph.Spark -> {
-                line(0.50f, 0.12f, 0.50f, 0.88f)
-                line(0.12f, 0.50f, 0.88f, 0.50f)
-                line(0.24f, 0.24f, 0.36f, 0.36f)
-                line(0.64f, 0.64f, 0.76f, 0.76f)
-                line(0.76f, 0.24f, 0.64f, 0.36f)
-                line(0.36f, 0.64f, 0.24f, 0.76f)
-            }
-            DetailGlyph.List -> {
-                line(0.20f, 0.29f, 0.24f, 0.29f)
-                line(0.35f, 0.29f, 0.82f, 0.29f)
-                line(0.20f, 0.50f, 0.24f, 0.50f)
-                line(0.35f, 0.50f, 0.82f, 0.50f)
-                line(0.20f, 0.71f, 0.24f, 0.71f)
-                line(0.35f, 0.71f, 0.82f, 0.71f)
-            }
-            DetailGlyph.Close -> {
-                line(0.26f, 0.26f, 0.74f, 0.74f)
-                line(0.74f, 0.26f, 0.26f, 0.74f)
-            }
-            DetailGlyph.Check -> polyline(0.20f to 0.53f, 0.42f to 0.74f, 0.82f to 0.28f)
-            DetailGlyph.Expand -> {
-                polyline(0.26f to 0.42f, 0.26f to 0.26f, 0.42f to 0.26f)
-                polyline(0.58f to 0.26f, 0.74f to 0.26f, 0.74f to 0.42f)
-                polyline(0.74f to 0.58f, 0.74f to 0.74f, 0.58f to 0.74f)
-                polyline(0.42f to 0.74f, 0.26f to 0.74f, 0.26f to 0.58f)
-            }
-            DetailGlyph.Collapse -> {
-                polyline(0.26f to 0.42f, 0.42f to 0.42f, 0.42f to 0.26f)
-                polyline(0.58f to 0.26f, 0.58f to 0.42f, 0.74f to 0.42f)
-                polyline(0.74f to 0.58f, 0.58f to 0.58f, 0.58f to 0.74f)
-                polyline(0.42f to 0.74f, 0.42f to 0.58f, 0.26f to 0.58f)
-            }
-        }
-    }
+    Icon(icon, contentDescription, modifier, tint = tint)
 }
 
 @Composable

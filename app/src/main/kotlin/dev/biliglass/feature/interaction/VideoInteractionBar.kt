@@ -1,9 +1,7 @@
 package dev.biliglass.feature.interaction
 
-import android.content.ClipData
-import android.content.ClipboardManager
+import androidx.compose.ui.draw.alpha
 import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -72,6 +70,7 @@ import dev.biliglass.designsystem.theme.TextStyles
 import dev.biliglass.designsystem.theme.pressScale
 import dev.biliglass.navigation.LocalNavigator
 import dev.biliglass.navigation.Login
+import dev.biliglass.platform.android.SystemShare
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -125,7 +124,7 @@ class VideoInteractionState internal constructor(
         private set
     var coinDelta by mutableStateOf(0L)
         private set
-    var shareCountOverride by mutableStateOf<Long?>(null)
+    var inlineEditor by mutableStateOf(false)
         private set
     var showCoinPanel by mutableStateOf(false)
         private set
@@ -145,8 +144,6 @@ class VideoInteractionState internal constructor(
         private set
     var favoriteReloadKey by mutableStateOf(0)
         private set
-    var showSharePanel by mutableStateOf(false)
-        private set
     var showMoreMenu by mutableStateOf(false)
         private set
     var confirmBlockVisible by mutableStateOf(false)
@@ -160,11 +157,9 @@ class VideoInteractionState internal constructor(
     val favoriteCount: Long?
         get() = initialFavoriteCount?.let { (it + favoriteDelta).coerceAtLeast(0L) }
     val shareCount: Long?
-        get() = shareCountOverride ?: initialShareCount
+        get() = initialShareCount
     val shareLink: String
-        get() = bvid?.takeIf { it.isNotBlank() }?.let { "https://www.bilibili.com/video/$it" }
-            ?: aid?.let { "https://www.bilibili.com/video/av$it" }
-            ?: ""
+        get() = SystemShare.videoLink(aid = aid, bvid = bvid)
     val showFollow: Boolean
         get() = ownerMid != null && ownerMid > 0L && ownerMid != mainAccountId
     val blocked: Boolean
@@ -180,7 +175,6 @@ class VideoInteractionState internal constructor(
         panelMessage = null
         showCoinPanel = false
         showFavoritePanel = false
-        showSharePanel = false
         showMoreMenu = false
         confirmBlockVisible = false
         relationError = null
@@ -190,7 +184,6 @@ class VideoInteractionState internal constructor(
         coinDelta = 0L
         userRelation = UserRelation()
         inLater = null
-        shareCountOverride = null
         if (!loggedIn) {
             relation = VideoEngagement()
             followed = initialFollowed ?: false
@@ -263,19 +256,6 @@ class VideoInteractionState internal constructor(
                 relationLoaded = true
             }
             refreshOwnerState()
-        }
-    }
-
-    private fun refreshShareCount() {
-        scope.launch {
-            val result = try {
-                repo.queryShareCount(aid, bvid)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
-            }
-            if (result is ApiResult.Success) shareCountOverride = result.value.toLong()
         }
     }
 
@@ -377,7 +357,16 @@ class VideoInteractionState internal constructor(
         }
     }
 
-    fun openCoinPanel() {
+    fun openCoinPanel() = openCoinPanel(inline = false)
+
+    fun openCoinPanel(inline: Boolean) {
+        if (pending != null) return
+        if (inline && showCoinPanel) {
+            showCoinPanel = false
+            return
+        }
+        inlineEditor = inline
+        showFavoritePanel = false
         if (!loggedIn) {
             requestLogin()
             return
@@ -405,6 +394,7 @@ class VideoInteractionState internal constructor(
     }
 
     fun confirmCoin() {
+        if (!canConfirmCoin) return
         val count = coinChoice.coerceIn(1, 2)
         val alsoLike = coinAlsoLike && !relation.like
         runInteraction("coin") {
@@ -434,7 +424,16 @@ class VideoInteractionState internal constructor(
         }
     }
 
-    fun openFavoritePanel() {
+    fun openFavoritePanel() = openFavoritePanel(inline = false)
+
+    fun openFavoritePanel(inline: Boolean) {
+        if (pending != null) return
+        if (inline && showFavoritePanel) {
+            showFavoritePanel = false
+            return
+        }
+        inlineEditor = inline
+        showCoinPanel = false
         if (!loggedIn) {
             requestLogin()
             return
@@ -525,73 +524,8 @@ class VideoInteractionState internal constructor(
         }
     }
 
-    fun openSharePanel() {
-        panelMessage = null
-        showSharePanel = true
-    }
-
-    fun dismissSharePanel() {
-        if (pending == null) showSharePanel = false
-    }
-
-    fun closeSharePanel() {
-        showSharePanel = false
-    }
-
-    fun copyShareLink() {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-        clipboard?.setPrimaryClip(ClipData.newPlainText("视频链接", shareLink))
-        val text = if (clipboard == null) "无法访问剪贴板" else "链接已复制"
-        panelMessage = text
-        message = text
-    }
-
     fun shareToSystem() {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_TEXT, shareLink)
-        }
-        val opened = runCatching {
-            context.startActivity(Intent.createChooser(intent, "分享视频"))
-        }.isSuccess
-        if (!opened) {
-            val text = "无法调起系统分享，请复制链接"
-            panelMessage = text
-            message = text
-        }
-    }
-
-    fun confirmShare() {
-        runInteraction("share") {
-            when (
-                val outcome = repo.share(
-                    aid = aid,
-                    bvid = bvid,
-                    baselineShareCount = shareCount
-                        ?.takeIf { it in 0..Int.MAX_VALUE }
-                        ?.toInt(),
-                )
-            ) {
-                is WriteOutcome.Confirmed -> {
-                    val current = shareCount ?: 0L
-                    val reported = outcome.value.toLong()
-                    val nextCount = if (reported > current) reported else current + 1L
-                    shareCountOverride = nextCount
-                    showSharePanel = false
-                    message = "已记录分享（$nextCount）"
-                }
-                is WriteOutcome.Rejected -> {
-                    panelMessage = outcome.error.message
-                    message = outcome.error.message
-                }
-                is WriteOutcome.Uncertain -> {
-                    val text = "分享计数未确认：${outcome.error.message}"
-                    panelMessage = text
-                    message = text
-                    refreshShareCount()
-                }
-            }
-        }
+        message = if (SystemShare.launch(context, shareLink)) null else "无法调起系统分享"
     }
 
     fun toggleTriple() {
@@ -832,7 +766,7 @@ fun VideoBottomActionShelf(
                         selected = false,
                         enabled = state.pending == null,
                         modifier = Modifier.weight(1f),
-                        onClick = state::openSharePanel,
+                        onClick = state::shareToSystem,
                     )
                 } else {
                     Box(modifier = Modifier.weight(1f)) {
@@ -924,7 +858,7 @@ fun VideoInlineActionRow(
             contentDescription = "分享",
             selected = false,
             enabled = state.pending == null,
-            onClick = state::openSharePanel,
+            onClick = state::shareToSystem,
         )
         InlineVideoIconButton(
             icon = InteractionIcons.Star,
@@ -1044,7 +978,7 @@ fun VideoInteractionBar(
                             selected = false,
                             enabled = state.pending == null,
                             modifier = Modifier.weight(1f),
-                            onClick = state::openSharePanel,
+                            onClick = state::shareToSystem,
                         )
                     }
                     Box(modifier = Modifier.weight(1f)) {
@@ -1145,7 +1079,7 @@ private fun MoreMenu(
                 onClick = {
                     if (state.pending == null) {
                         state.dismissMoreMenu()
-                        state.openSharePanel()
+                        state.shareToSystem()
                     }
                 },
             )
@@ -1227,7 +1161,6 @@ private fun MoreMenu(
 
 @Composable
 fun VideoInteractionDialogs(state: VideoInteractionState) {
-    val colors = ExtendedTheme.colors
     LaunchedEffect(state, state.showFavoritePanel, state.favoriteReloadKey) {
         if (state.showFavoritePanel) state.loadFavoriteFolders()
     }
@@ -1242,15 +1175,23 @@ fun VideoInteractionDialogs(state: VideoInteractionState) {
             confirmEnabled = state.pending == null,
         )
     }
+    if (!state.inlineEditor) VideoInteractionEditor(state)
+}
+
+@Composable
+internal fun VideoInteractionEditor(state: VideoInteractionState) {
+    val colors = ExtendedTheme.colors
     if (state.showCoinPanel) {
         val coinCount = state.relation.coinCount
-        GlassDialog(
+        InteractionEditor(
+            inline = state.inlineEditor,
             title = "投币支持",
             onDismiss = state::dismissCoinPanel,
             dismissEnabled = state.pending == null,
             actions = {
                 GlassButton(
                     text = "取消",
+                    enabled = state.pending == null,
                     onClick = state::closeCoinPanel,
                     prominent = false,
                 )
@@ -1272,12 +1213,14 @@ fun VideoInteractionDialogs(state: VideoInteractionState) {
             ) {
                 listOf(1 to "1 枚硬币", 2 to "2 枚硬币").forEach { (choice, label) ->
                     val selected = state.coinChoice == choice
+                    val available = state.pending == null && choice + coinCount <= 2
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 64.dp)
                             .hyperOsControlSurface(shape = Corners.md, selected = selected)
-                            .clickable(role = Role.RadioButton) { state.selectCoinCount(choice) }
+                            .alpha(if (available) 1f else .4f)
+                            .clickable(enabled = available, role = Role.RadioButton) { state.selectCoinCount(choice) }
                             .padding(vertical = 12.dp, horizontal = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -1300,7 +1243,7 @@ fun VideoInteractionDialogs(state: VideoInteractionState) {
                 GlassCheckbox(
                     checked = state.relation.like || state.coinAlsoLike,
                     onCheckedChange = { checked -> state.updateCoinAlsoLike(checked) },
-                    enabled = !state.relation.like,
+                    enabled = state.pending == null && !state.relation.like,
                 )
                 Text(
                     text = if (state.relation.like) "已点赞" else "同时点赞",
@@ -1318,7 +1261,8 @@ fun VideoInteractionDialogs(state: VideoInteractionState) {
     }
     if (state.showFavoritePanel) {
         val folders = state.favoriteFolders
-        GlassDialog(
+        InteractionEditor(
+            inline = state.inlineEditor,
             title = "选择收藏夹",
             onDismiss = state::dismissFavoritePanel,
             dismissEnabled = state.pending == null,
@@ -1326,6 +1270,7 @@ fun VideoInteractionDialogs(state: VideoInteractionState) {
             actions = {
                 GlassButton(
                     text = "取消",
+                    enabled = state.pending == null,
                     onClick = state::closeFavoritePanel,
                     prominent = false,
                 )
@@ -1361,7 +1306,7 @@ fun VideoInteractionDialogs(state: VideoInteractionState) {
                 ) {
                     items(folders.orEmpty(), key = { it.id }) { folder ->
                         val checked = folder.id in state.favoriteSelection
-                        val canToggle = checked || !folder.isFull
+                        val canToggle = state.pending == null && (checked || !folder.isFull)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1407,38 +1352,33 @@ fun VideoInteractionDialogs(state: VideoInteractionState) {
             }
         }
     }
-    if (state.showSharePanel) {
-        GlassDialog(
-            title = "分享视频",
-            onDismiss = state::dismissSharePanel,
-            dismissEnabled = state.pending == null,
-            actions = {
-                GlassButton(
-                    text = "关闭",
-                    onClick = state::closeSharePanel,
-                    prominent = false,
-                )
-                GlassButton(
-                    text = "分享并计数",
-                    enabled = state.pending == null,
-                    onClick = state::confirmShare,
-                )
-            },
-        ) {
-            Text(text = state.shareLink, style = TextStyles.bodyCompact, color = colors.text)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GlassTextButton(text = "复制链接", onClick = state::copyShareLink)
-                GlassTextButton(text = "系统分享", onClick = state::shareToSystem)
-            }
-            Text(
-                text = "当前已分享 ${state.shareCount ?: 0} 次，可直接复制链接或调用系统分享。",
-                style = TextStyles.footnote,
-                color = colors.textSecondary,
-            )
-            state.panelMessage?.let { text ->
-                Text(text = text, style = TextStyles.caption, color = colors.warning)
-            }
-        }
+}
+
+@Composable
+private fun InteractionEditor(
+    inline: Boolean,
+    title: String,
+    onDismiss: () -> Unit,
+    dismissEnabled: Boolean,
+    scrollable: Boolean = true,
+    actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    // Full-screen controls and keyboard shortcuts can open this without a visible overview.
+    if (!inline) {
+        GlassDialog(title, onDismiss, dismissEnabled = dismissEnabled, scrollable = scrollable,
+            actions = actions, content = content)
+        return
+    }
+    androidx.activity.compose.BackHandler(enabled = dismissEnabled, onBack = onDismiss)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, style = TextStyles.name, color = ExtendedTheme.colors.text)
+        content()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            content = actions)
     }
 }
 

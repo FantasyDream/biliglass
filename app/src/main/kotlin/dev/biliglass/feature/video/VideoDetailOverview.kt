@@ -1,10 +1,13 @@
 package dev.biliglass.feature.video
 
 import android.widget.Toast
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import dev.biliglass.designsystem.theme.LocalMotionConfig
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -27,9 +30,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -91,7 +96,7 @@ import dev.biliglass.feature.settings.GlassInputField
 import dev.biliglass.media.AppImageLoader
 import dev.biliglass.navigation.LocalNavigator
 import dev.biliglass.navigation.MemberSpace
-import dev.biliglass.platform.android.SystemBrowser
+import dev.biliglass.navigation.openAppLink
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -186,12 +191,7 @@ internal fun IntroContent(
     val interactionVisible = state.interactionLoading || state.interactionError != null ||
         state.interactionInfo?.questions.orEmpty().isNotEmpty() || state.interactionActionMessage != null
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier.fillMaxSize().testTag("intro_list").background(colors.background),
-        contentPadding = PaddingValues(bottom = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val overview: LazyListScope.(Int) -> Unit = { columns ->
         item(key = "overview_header") {
             Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
                 DetailOverviewHeader(
@@ -230,13 +230,6 @@ internal fun IntroContent(
             )
         }
         if (hasSelection) {
-            item(key = "selection_header") {
-                DetailSectionHeader(
-                    title = "选集与合集",
-                    subtitle = if (detail.pages.size > 1) "共 " + detail.pages.size + " P" else collections.firstOrNull()?.title,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-            }
             if (detail.pages.size > 1) {
                 item(key = "pages") {
                     DetailPagesPanel(
@@ -244,7 +237,7 @@ internal fun IntroContent(
                         selectedIndex = state.selectedPageIndex,
                         isPgc = isPgc,
                         onSelectPage = onSelectPage,
-                        modifier = Modifier.padding(horizontal = 20.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
             }
@@ -257,7 +250,7 @@ internal fun IntroContent(
                     currentPage = state.selectedPageIndex + 1,
                     status = state.collectionStatus,
                     onSelectEpisode = onSelectEpisode,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
@@ -267,7 +260,7 @@ internal fun IntroContent(
                     summary = state.extras.aiSummary,
                     outline = state.extras.aiOutline,
                     onSeek = onSeek,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
@@ -277,7 +270,7 @@ internal fun IntroContent(
                     chapters = state.extras.chapters,
                     positionMs = state.playback.positionMs,
                     onSeek = onSeek,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
@@ -286,7 +279,7 @@ internal fun IntroContent(
                 DetailViewPointsPanel(
                     points = state.extras.viewPoints,
                     onSeek = onSeek,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
@@ -297,7 +290,7 @@ internal fun IntroContent(
                     onRetry = onRetryInteraction,
                     onMessage = onInteractionMessage,
                     onSelectChoice = onSelectInteractionChoice,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
@@ -306,13 +299,13 @@ internal fun IntroContent(
                 DetailStaffPanel(
                     staff = state.extras.staff,
                     onOpenMember = { mid -> if (mid > 0L) navigator.navigate(MemberSpace(mid)) },
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
         state.offlineCoverPath?.let { coverPath ->
             item(key = "offline_cover") {
-                DetailOfflineCover(coverPath = coverPath, modifier = Modifier.padding(horizontal = 20.dp))
+                DetailOfflineCover(coverPath = coverPath, modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
         if (state.externalQueueActive && state.queueItems.size > 1) {
@@ -323,7 +316,7 @@ internal fun IntroContent(
                     onPrevious = onPreviousQueue,
                     onNext = onNextQueue,
                     onSelect = onSelectQueueIndex,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
@@ -336,7 +329,7 @@ internal fun IntroContent(
                     onSeek = onSeek,
                     onVote = onVoteSkipSegment,
                     onOpenSubmit = { showSponsorSubmit = true },
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
@@ -346,7 +339,7 @@ internal fun IntroContent(
                     loading = state.extrasLoading,
                     error = state.extrasError,
                     onRetry = onRetryExtras,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
         }
@@ -363,13 +356,23 @@ internal fun IntroContent(
                     )
                 }
             }
-            item(key = "related_grid") {
-                RelatedVideoGrid(
-                    related = related,
-                    onOpen = { item -> onOpenVideo(item.bvid, item.aid, null, 1) },
-                    onHide = onHideRelated,
-                    onBlockOwner = onBlockRelatedOwner,
-                )
+            items(count = (related.size + columns - 1) / columns, contentType = { "related" }) { row ->
+                Row(Modifier.fillMaxWidth().height(104.dp)) {
+                    repeat(columns) { column ->
+                        val item = related.getOrNull(row * columns + column)
+                        if (item == null) {
+                            Spacer(Modifier.weight(1f))
+                        } else {
+                            RelatedVideoCard(
+                                related = item,
+                                onOpen = { onOpenVideo(item.bvid, item.aid, null, 1) },
+                                onHide = { onHideRelated(item) },
+                                onBlockOwner = if ((item.ownerMid ?: 0L) > 0) ({ onBlockRelatedOwner(item) }) else null,
+                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                            )
+                        }
+                    }
+                }
             }
         } else if (!state.extrasLoading && state.extrasError == null && state.extras.safeEmptyReason != null) {
             item(key = "extras_empty") {
@@ -377,10 +380,21 @@ internal fun IntroContent(
                     text = state.extras.safeEmptyReason,
                     style = TextStyles.caption,
                     color = colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
         }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Use the actual detail pane width, including when the app is in split screen.
+        val columns = if (maxWidth >= 680.dp) 2 else 1
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize().testTag("intro_list").background(colors.background),
+            contentPadding = PaddingValues(bottom = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) { overview(columns) }
     }
 
     if (showNotes && notesAvailable) {
@@ -449,7 +463,6 @@ private fun DetailOverviewHeader(
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("@" + detail.owner.name, style = TextStyles.caption.copy(fontWeight = FontWeight.Medium), color = colors.text, maxLines = 1)
                 Text(metadata, style = TextStyles.caption, color = colors.textSecondary, maxLines = 1)
             }
             Text(if (titleExpanded) "收起" else "更多", style = TextStyles.caption.copy(fontWeight = FontWeight.Bold), color = colors.text)
@@ -547,6 +560,7 @@ private fun DetailDescriptionLinks(
 ) {
     val colors = ExtendedTheme.colors
     val context = LocalContext.current
+    val navigator = LocalNavigator.current
     val accent = colors.emphasis
     val annotated = remember(description, maxDurationMs, accent) {
         buildDetailDescriptionAnnotated(description, maxDurationMs, accent)
@@ -568,7 +582,7 @@ private fun DetailDescriptionLinks(
                 return@ClickableText
             }
             annotated.getStringAnnotations("DETAIL_LINK", offset, offset).firstOrNull()?.let { annotation ->
-                SystemBrowser.open(context, annotation.item)
+                openAppLink(context, navigator, annotation.item)
                 return@ClickableText
             }
             annotated.getStringAnnotations("DETAIL_VIDEO", offset, offset).firstOrNull()?.let { annotation ->
@@ -680,19 +694,20 @@ private fun DetailActionRail(
                 contentAlignment = Alignment.Center) {
                 DetailNetworkAvatar(detail.owner.face, detail.owner.name, 34.dp)
             }
-            Spacer(Modifier.width(4.dp))
+            Text(
+                detail.owner.name.ifBlank { "UP 主" },
+                style = TextStyles.name, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                    .clickable(enabled = detail.owner.mid > 0L, role = Role.Button, onClick = onOpenSpace)
+                    .padding(horizontal = 8.dp).wrapContentHeight(),
+            )
             if (state.showFollow) DetailFollowAction(state)
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                DetailRailAction(DetailGlyph.Like, if (state.relation.like) "取消点赞" else "点赞", state.relation.like, enabled, state::toggleLike, Modifier.weight(1f, fill = false))
-                DetailRailAction(DetailGlyph.Dislike, if (state.relation.dislike) "取消点踩" else "点踩", state.relation.dislike, enabled, state::toggleDislike, Modifier.weight(1f, fill = false))
-                DetailRailAction(DetailGlyph.Share, "分享", false, enabled, state::openSharePanel, Modifier.weight(1f, fill = false))
-                DetailRailAction(DetailGlyph.Favorite, if (state.relation.favorite) "已收藏" else "收藏", state.relation.favorite, enabled, state::openFavoritePanel, Modifier.weight(1f, fill = false))
-            }
             Box {
-                DetailRailAction(DetailGlyph.More, "更多操作", state.showMoreMenu, enabled, state::openMoreMenu)
+                DetailIconButton(DetailGlyph.More, "更多操作", state::openMoreMenu, tint = colors.text, enabled = enabled)
                 GlassDropdownMenu(expanded = state.showMoreMenu, onDismissRequest = state::dismissMoreMenu) {
-                    DetailDropdownEntry("投币", "支持 UP 主", DetailGlyph.Coin, state.relation.coinCount > 0, enabled) {
-                        state.dismissMoreMenu(); state.openCoinPanel()
+                    DetailDropdownEntry(if (state.relation.dislike) "取消点踩" else "点踩", "反馈视频偏好", DetailGlyph.Dislike, state.relation.dislike, enabled) {
+                        state.dismissMoreMenu()
+                        state.toggleDislike()
                     }
                     DetailDropdownEntry("缓存视频", "选择清晰度与分 P", DetailGlyph.Download) {
                         state.dismissMoreMenu(); onDownload()
@@ -785,6 +800,13 @@ private fun DetailActionRail(
                 }
             }
         }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            DetailRailAction(DetailGlyph.Like, "点赞", state.relation.like, enabled, state::toggleLike)
+            DetailRailAction(DetailGlyph.Coin, "投币", state.relation.coinCount > 0, enabled) { state.openCoinPanel(inline = true) }
+            DetailRailAction(DetailGlyph.Favorite, "收藏", state.relation.favorite, enabled) { state.openFavoritePanel(inline = true) }
+            DetailRailAction(DetailGlyph.Share, "分享", false, true, state::shareToSystem)
+        }
+        if (state.inlineEditor) dev.biliglass.feature.interaction.VideoInteractionEditor(state)
         state.relationError?.takeIf { state.loggedIn && state.relationLoaded }?.let { error ->
             DetailNotice("互动状态加载失败：" + error, tint = DetailEmphasis, modifier = Modifier.padding(horizontal = 8.dp))
         }
@@ -811,15 +833,32 @@ private fun DetailActionRail(
 }
 
 @Composable
-private fun DetailRailAction(
-    glyph: DetailGlyph, description: String, active: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier,
+internal fun androidx.compose.foundation.layout.RowScope.DetailRailAction(
+    glyph: DetailGlyph,
+    label: String,
+    active: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
 ) {
     val colors = ExtendedTheme.colors
-    Box(modifier.size(44.dp).clip(CircleShape).alpha(if (enabled) 1f else .38f)
-        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = description; if (active) stateDescription = "已选中" },
-        contentAlignment = Alignment.Center) {
-        DetailLineIcon(glyph, null, if (active) Color(0xFFF43970) else colors.text, Modifier.size(30.dp), strokeWidth = 1.8.dp)
+    val tint = when {
+        !active -> colors.textSecondary
+        colors.isNightMode -> Color(0xFFFF85AA)
+        else -> Color(0xFFCB235C)
+    }
+    Column(
+        Modifier.weight(1f).heightIn(min = 60.dp).clip(Corners.md)
+            .alpha(if (enabled) 1f else .45f)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = if (active && glyph == DetailGlyph.Like) "取消点赞" else label
+                if (active) stateDescription = "已选中"
+            }.padding(vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+    ) {
+        DetailLineIcon(glyph, null, tint, Modifier.size(26.dp))
+        Text(label, style = TextStyles.caption, color = tint, maxLines = 1)
     }
 }
 
@@ -862,7 +901,6 @@ private fun DetailCommentsPreview(
     modifier: Modifier = Modifier,
 ) {
     val colors = ExtendedTheme.colors
-    val pager = rememberPagerState { if (firstComment == null || unavailable != null) 1 else 2 }
     Column(modifier.fillMaxWidth().testTag("comments_preview_card").clip(Corners.md)
         .background(colors.card).clickable(role = Role.Button, onClickLabel = "打开评论", onClick = onOpenComments)
         .padding(horizontal = 14.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -871,28 +909,18 @@ private fun DetailCommentsPreview(
             Text("评论", style = TextStyles.label, color = colors.text)
             Text(formatCount(totalCount), style = TextStyles.caption, color = colors.textSecondary)
             Spacer(Modifier.weight(1f))
-            if (pager.pageCount > 1) repeat(pager.pageCount) { page ->
-                val active = pager.currentPage == page
-                Box(Modifier.size(if (active) 12.dp else 5.dp, 5.dp)
-                    .background(if (active) colors.text else colors.text.copy(.25f), Corners.full))
-            }
+            DetailLineIcon(DetailGlyph.Comment, null, colors.textSecondary, Modifier.size(18.dp))
         }
-        HorizontalPager(state = pager, pageSpacing = 16.dp, modifier = Modifier.fillMaxWidth()) { page ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically,
+        if (firstComment != null && unavailable == null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (page == 1 && firstComment != null) {
-                    DetailNetworkAvatar(firstComment.member.face, firstComment.member.uname, 30.dp)
-                    Text(firstComment.message, style = TextStyles.caption, color = colors.text,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                } else {
-                    Box(Modifier.size(30.dp).background(colors.text.copy(.09f), CircleShape), contentAlignment = Alignment.Center) {
-                        DetailLineIcon(DetailGlyph.Comment, null, colors.textSecondary, Modifier.size(21.dp))
-                    }
-                    Text(unavailable ?: "评论…", style = TextStyles.caption, color = colors.textSecondary,
-                        modifier = Modifier.weight(1f).clip(Corners.full).background(colors.text.copy(.07f))
-                            .padding(horizontal = 12.dp, vertical = 7.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                DetailNetworkAvatar(firstComment.member.face, firstComment.member.uname, 30.dp)
+                Text(firstComment.message, style = TextStyles.bodyCompact, color = colors.text,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
+        } else {
+            Text(unavailable ?: if (totalCount == 0L) "还没有评论，来说两句" else "查看评论",
+                style = TextStyles.caption, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -957,8 +985,11 @@ private fun DetailPagesPanel(
         }
         Spacer(Modifier.height(6.dp))
         if (expanded) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                detail.pages.forEachIndexed { index, page ->
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 288.dp),
+                state = rememberLazyListState((safeIndex - 1).coerceAtLeast(0)),
+            ) {
+                itemsIndexed(detail.pages) { index, page ->
                     DetailPageRow(
                         index = index,
                         part = page.part,
@@ -966,22 +997,24 @@ private fun DetailPagesPanel(
                         selected = index == safeIndex,
                         enabled = page.cid > 0L,
                         isPgc = isPgc,
-                        onClick = { onSelectPage(index) },
+                        onClick = { expanded = false; onSelectPage(index) },
                     )
                 }
             }
-        } else {
-            LazyRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                itemsIndexed(detail.pages, key = { index, page -> index.toString() + "-" + page.cid }) { index, page ->
-                    DetailPageTab(
-                        index = index,
-                        part = page.part,
-                        selected = index == safeIndex,
-                        enabled = page.cid > 0L,
-                        isPgc = isPgc,
-                        onClick = { onSelectPage(index) },
-                    )
-                }
+        }
+        if (expanded) return@DetailPanel
+        val tabs = rememberLazyListState(safeIndex)
+        LaunchedEffect(safeIndex) { tabs.scrollToItem(safeIndex) }
+        LazyRow(state = tabs, modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            itemsIndexed(detail.pages, key = { index, page -> index.toString() + "-" + page.cid }) { index, page ->
+                DetailPageTab(
+                    index = index,
+                    part = page.part,
+                    selected = index == safeIndex,
+                    enabled = page.cid > 0L,
+                    isPgc = isPgc,
+                    onClick = { onSelectPage(index) },
+                )
             }
         }
     }
@@ -999,15 +1032,15 @@ private fun DetailPageTab(
     val colors = ExtendedTheme.colors
     Box(
         modifier = Modifier
-            .widthIn(min = 112.dp)
-            .height(62.dp)
+            .width(152.dp)
+            .heightIn(min = 62.dp)
             .alpha(if (enabled) 1f else 0.4f)
             .clip(Corners.sm)
             .clickable(enabled = enabled, role = Role.Tab, onClick = onClick)
             .semantics { stateDescription = if (selected) "正在播放" else "未选中" }
             .padding(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
             Text(
                 text = if (isPgc) "第" + (index + 1) + "集" else "P" + (index + 1),
                 style = TextStyles.caption.copy(fontWeight = FontWeight.SemiBold),
@@ -1099,118 +1132,130 @@ internal fun DetailCollectionPanel(
     onSelectEpisode: (CollectionEpisode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val episodes = collection.episodes
+    if (episodes.isEmpty()) return
     val colors = ExtendedTheme.colors
     var listOpen by rememberSaveable(collection.id, collection.title, "open") { mutableStateOf(true) }
     var expanded by rememberSaveable(collection.id, collection.title) { mutableStateOf(false) }
     var reversed by rememberSaveable(collection.id, collection.title) { mutableStateOf(false) }
-    fun isCurrent(episode: CollectionEpisode): Boolean =
-        episode.isPlaying(currentBvid, currentAid, currentCid, currentPage)
-    val currentIndex = collection.episodes.indexOfFirst(::isCurrent)
-    val visible = collection.episodes.visibleEpisodes(currentIndex, reversed, expanded)
-    val summary = if (currentIndex >= 0) (currentIndex + 1).toString() + " / " + collection.episodes.size
-    else "共 " + collection.episodes.size + " 集"
+    val currentIndex = remember(episodes, currentBvid, currentAid, currentCid, currentPage) {
+        episodes.indexOfFirst { it.isPlaying(currentBvid, currentAid, currentCid, currentPage) }
+    }
+    val title = collection.title.ifBlank { "视频合集" }
+    val summary = if (currentIndex >= 0) "${currentIndex + 1} / ${episodes.size}" else "共 ${episodes.size} 集"
+    val orderedIndex = if (reversed && currentIndex >= 0) episodes.lastIndex - currentIndex else currentIndex
+    val preview = episodePreview(episodes.size, orderedIndex)
+    fun originalIndex(position: Int) = if (reversed) episodes.lastIndex - position else position
 
-    DetailPanel(modifier = modifier, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(Corners.sm)
-                .clickable(role = Role.Button) { listOpen = !listOpen }
-                .padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            DetailLineIcon(DetailGlyph.List, null, DetailEmphasis, Modifier.size(19.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = collection.title.ifBlank { "视频合集" },
-                    style = TextStyles.nameCompact,
-                    color = colors.text,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+    @Composable
+    fun sortAction() {
+        DetailTextAction(
+            text = if (reversed) "正序" else "倒序",
+            onClick = { reversed = !reversed },
+            modifier = Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp),
+            tint = colors.textSecondary,
+        )
+    }
+
+    DetailPanel(modifier, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(Corners.sm)
+                    .clickable(role = Role.Button, onClickLabel = if (listOpen) "收起合集" else "展开合集") {
+                        listOpen = !listOpen
+                    }.padding(horizontal = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                DetailLineIcon(DetailGlyph.List, null, colors.text, Modifier.size(18.dp))
+                Text(title, style = TextStyles.name, color = colors.text, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(summary, style = TextStyles.caption, color = colors.textSecondary, maxLines = 1)
+                val angle = animateFloatAsState(
+                    if (listOpen) 180f else 0f,
+                    animationSpec = LocalMotionConfig.current.selection(),
+                    label = "collectionChevron",
                 )
-                Text(summary, style = TextStyles.footnote, color = colors.textSecondary)
+                DetailLineIcon(DetailGlyph.ChevronDown, null, colors.textSecondary,
+                    Modifier.size(14.dp).graphicsLayer { rotationZ = angle.value })
             }
-            DetailLineIcon(
-                glyph = if (listOpen) DetailGlyph.ChevronUp else DetailGlyph.ChevronDown,
-                contentDescription = null,
-                tint = colors.textSecondary,
-                modifier = Modifier.size(17.dp),
-            )
+            if (listOpen && episodes.size > 1) sortAction()
         }
-        if (listOpen) {
-            if (collection.episodes.size > 1 || collection.episodes.size > 12) {
+        status?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = TextStyles.caption, color = colors.textSecondary, modifier = Modifier.padding(6.dp))
+        }
+        if (listOpen && !expanded) {
+            for (position in preview) {
+                val index = originalIndex(position)
+                DetailEpisodeRow(index, episodes[index], index == currentIndex) { onSelectEpisode(episodes[index]) }
+            }
+            if (episodes.size > EPISODE_PREVIEW_COUNT) {
+                DetailHairline(Modifier.padding(horizontal = 6.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Corners.sm)
+                        .clickable(role = Role.Button) { expanded = true },
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 ) {
-                    Spacer(Modifier.weight(1f))
-                    if (collection.episodes.size > 1) {
-                        DetailTextAction(
-                            text = if (reversed) "正序" else "倒序",
-                            onClick = { reversed = !reversed },
-                            tint = colors.textSecondary,
-                        )
-                    }
-                    if (collection.episodes.size > 12) {
-                        DetailTextAction(
-                            text = if (expanded) "收起" else "展开全部",
-                            onClick = { expanded = !expanded },
-                            tint = colors.textSecondary,
-                        )
-                    }
+                    Text("展开全部", style = TextStyles.label, color = colors.text)
+                    DetailLineIcon(DetailGlyph.ChevronDown, null, colors.textSecondary,
+                        Modifier.size(14.dp).graphicsLayer { rotationZ = -90f })
                 }
             }
-            status?.let { Text(it, style = TextStyles.caption, color = colors.textSecondary) }
-            visible.forEach { episode ->
-                DetailEpisodeRow(
-                    episode = episode,
-                    isCurrent = isCurrent(episode),
-                    onClick = { onSelectEpisode(episode) },
-                )
+        }
+        if (listOpen && expanded) {
+            val anchor = (orderedIndex - 1).coerceAtLeast(0)
+            val list = rememberLazyListState(anchor)
+            LaunchedEffect(reversed, currentIndex) { list.scrollToItem(anchor) }
+            val scope = rememberCoroutineScope()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (currentIndex >= 0) {
+                    DetailTextAction("定位当前集", onClick = { scope.launch { list.scrollToItem(anchor) } })
+                }
+                Spacer(Modifier.weight(1f))
+                DetailTextAction("收起列表", onClick = { expanded = false })
             }
-            if (!expanded && collection.episodes.size > 12) {
-                Text(
-                    text = "还有 " + (collection.episodes.size - 12) + " 集未展开",
-                    style = TextStyles.footnote,
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                )
+            LazyColumn(state = list, modifier = Modifier.heightIn(max = 320.dp).testTag("collection_episodes")) {
+                items(episodes.size) { position ->
+                    val index = originalIndex(position)
+                    DetailEpisodeRow(index, episodes[index], index == currentIndex) {
+                        expanded = false
+                        onSelectEpisode(episodes[index])
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun DetailEpisodeRow(episode: CollectionEpisode, isCurrent: Boolean, onClick: () -> Unit) {
+private fun DetailEpisodeRow(index: Int, episode: CollectionEpisode, isCurrent: Boolean, onClick: () -> Unit) {
     val colors = ExtendedTheme.colors
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp)
-            .clip(Corners.sm)
-            .background(
-                if (isCurrent) colors.text.copy(alpha = if (colors.isNightMode) 0.07f else 0.05f) else Color.Transparent,
-                Corners.sm,
-            )
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(Corners.sm)
+            .background(if (isCurrent) colors.emphasis.copy(alpha = 0.09f) else Color.Transparent)
+            .semantics { selected = isCurrent }
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (isCurrent) {
-            Box(Modifier.width(3.dp).height(22.dp).clip(CircleShape).background(DetailEmphasis))
+        Box(Modifier.widthIn(min = 24.dp), contentAlignment = Alignment.Center) {
+            if (isCurrent) {
+                DetailLineIcon(DetailGlyph.Play, null, colors.emphasis, Modifier.size(18.dp))
+            } else {
+                Text((index + 1).toString(), style = TextStyles.caption, color = colors.textSecondary)
+            }
         }
         Text(
-            text = episode.title,
-            style = TextStyles.caption,
-            color = if (isCurrent) DetailEmphasis else colors.text,
-            maxLines = 1,
+            text = episode.title.ifBlank { "第${index + 1}集" },
+            style = if (isCurrent) TextStyles.nameCompact else TextStyles.bodyCompact,
+            color = colors.text,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (isCurrent) Text("正在播放", style = TextStyles.footnote, color = DetailEmphasis)
+        if (isCurrent) Text("正在播放", style = TextStyles.footnote, color = colors.emphasis)
     }
 }
 
@@ -1744,38 +1789,6 @@ private fun SponsorSubmitDialog(
     }
 }
 
-@Composable
-private fun RelatedVideoGrid(
-    related: List<RelatedVideo>,
-    onOpen: (RelatedVideo) -> Unit,
-    onHide: (RelatedVideo) -> Unit,
-    onBlockOwner: (RelatedVideo) -> Unit,
-) {
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth > 480.dp) 2 else 1
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            related.chunked(columns).forEach { rowItems ->
-                Row(Modifier.fillMaxWidth().height(110.dp)) {
-                    rowItems.forEach { item ->
-                        RelatedVideoCard(
-                            related = item,
-                            onOpen = { onOpen(item) },
-                            onHide = { onHide(item) },
-                            onBlockOwner = if (item.ownerMid != null && item.ownerMid > 0L) {
-                                { onBlockOwner(item) }
-                            } else {
-                                null
-                            },
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
-                    repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RelatedVideoCard(
@@ -1788,8 +1801,8 @@ private fun RelatedVideoCard(
     val colors = ExtendedTheme.colors
     val context = LocalContext.current
     val imageLoader = remember(context) { AppImageLoader.get(context) }
-    var menuExpanded by remember { mutableStateOf(false) }
-    Box(modifier = modifier) {
+    var menuExpanded by remember(related.bvid, related.aid) { mutableStateOf(false) }
+    Box(modifier = modifier.testTag("related_video")) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -1800,13 +1813,13 @@ private fun RelatedVideoCard(
                     onLongClick = { menuExpanded = true },
                     onClick = onOpen,
                 )
-                .padding(horizontal = 12.dp, vertical = 5.dp),
+                .padding(horizontal = 16.dp, vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
                 Modifier
-                    .width(160.dp)
-                    .height(100.dp)
+                    .fillMaxWidth(0.42f)
+                    .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(10.dp))
                     .background(colors.card),
             ) {
@@ -1858,9 +1871,10 @@ private fun RelatedVideoCard(
                 if (ownerLine.isNotBlank()) {
                     Text(
                         text = ownerLine,
+                        modifier = Modifier.padding(end = 32.dp),
                         color = colors.textSecondary,
                         fontSize = 12.sp,
-                        lineHeight = 12.sp,
+                        lineHeight = 16.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1878,8 +1892,8 @@ private fun RelatedVideoCard(
         Box(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 12.dp)
-                .size(29.dp)
+                .padding(end = 4.dp)
+                .size(48.dp)
                 .clip(Corners.full)
                 .clickable(role = Role.Button) { menuExpanded = true }
                 .semantics { contentDescription = "更多推荐操作" },

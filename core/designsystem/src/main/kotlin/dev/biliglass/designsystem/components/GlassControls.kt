@@ -91,7 +91,6 @@ import dev.biliglass.designsystem.theme.Corners
 import dev.biliglass.designsystem.theme.Dimens
 import dev.biliglass.designsystem.theme.ExtendedTheme
 import dev.biliglass.designsystem.theme.LocalMotionConfig
-import dev.biliglass.designsystem.theme.Motion
 import dev.biliglass.designsystem.theme.PressFeedback
 import dev.biliglass.designsystem.theme.Radius
 import dev.biliglass.designsystem.theme.SmoothCornerShape
@@ -264,7 +263,7 @@ fun GlassCheckbox(
             checked -> colors.accent
             else -> Color.Transparent
         },
-        animationSpec = Motion.snap(),
+        animationSpec = LocalMotionConfig.current.selection(),
         label = "checkboxFill",
     )
     val ring by animateColorAsState(
@@ -273,12 +272,12 @@ fun GlassCheckbox(
             !enabled -> colors.textDisabled.copy(alpha = 0.45f)
             else -> colors.textSecondary.copy(alpha = 0.45f)
         },
-        animationSpec = Motion.snap(),
+        animationSpec = LocalMotionConfig.current.selection(),
         label = "checkboxRing",
     )
     val checkAlpha by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = Motion.snap(),
+        animationSpec = LocalMotionConfig.current.selection(),
         label = "checkboxMark",
     )
     val interactive = if (onCheckedChange != null) {
@@ -790,7 +789,7 @@ fun GlassSegmentedBar(
                     colors.isNightMode -> Color.White.copy(alpha = 0.15f)
                     else -> Color.White
                 },
-                animationSpec = Motion.snap(),
+                animationSpec = LocalMotionConfig.current.selection(),
                 label = "segBg",
             )
             val pillRim by animateColorAsState(
@@ -799,7 +798,7 @@ fun GlassSegmentedBar(
                     colors.isNightMode -> Color.White.copy(alpha = 0.22f)
                     else -> Color.Black.copy(alpha = 0.06f)
                 },
-                animationSpec = Motion.snap(),
+                animationSpec = LocalMotionConfig.current.selection(),
                 label = "segRim",
             )
             val textColor by animateColorAsState(
@@ -808,7 +807,7 @@ fun GlassSegmentedBar(
                 } else {
                     colors.textSecondary
                 },
-                animationSpec = Motion.snap(),
+                animationSpec = LocalMotionConfig.current.selection(),
                 label = "segText",
             )
             Box(

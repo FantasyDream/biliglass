@@ -18,6 +18,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import dev.biliglass.BiliGlassApp
 import dev.biliglass.playback.media3.playbackActivity
+import dev.biliglass.playback.media3.playbackArtworkLoader
 import dev.biliglass.playback.media3.videoMetadata
 import androidx.media3.session.DefaultMediaNotificationProvider
 import dev.biliglass.data.playback.PlaybackRepeatMode
@@ -179,6 +180,7 @@ class PlaybackService : MediaSessionService() {
         )
         mediaSession = MediaSession.Builder(this, engine)
             .setId("background-queue")
+            .setBitmapLoader(playbackArtworkLoader(this))
             .setSessionActivity(playbackActivity(this))
             .build().also { addSession(it) }
         serviceScope.launch {
@@ -345,7 +347,7 @@ class PlaybackService : MediaSessionService() {
         if (entries.isEmpty()) return
         val request = selectionRequest(playbackPreferenceStore.settings.value)
         val prepared = entries.mapNotNull { entry ->
-            val sourceFactory = Media3SourceFactory(this, videoMetadata(entry.title))
+            val sourceFactory = Media3SourceFactory(this, videoMetadata(entry.title, entry.author, entry.artworkUri))
             val outcome = PlayableSelector.select(entry.playable, request)
             if (outcome !is SelectionOutcome.Success) return@mapNotNull null
             val (video, audio) = backgroundTracks(outcome.selection)
@@ -372,6 +374,8 @@ class PlaybackService : MediaSessionService() {
             PlaybackQueueRecovery.itemFromPlayable(
                 playable = entry.playable,
                 title = entry.title,
+                author = entry.author,
+                artworkUri = entry.artworkUri,
                 page = index + 1,
                 index = index + 1,
             ).copy(
@@ -433,7 +437,7 @@ class PlaybackService : MediaSessionService() {
         if (selection !is SelectionOutcome.Success) return
         val (video, audio) = backgroundTracks(selection.selection)
         val source = when (
-            val created = Media3SourceFactory(this, videoMetadata(item.title)).create(
+            val created = Media3SourceFactory(this, videoMetadata(item.title, item.author, item.artworkUri)).create(
                 playable,
                 video,
                 audio,
@@ -661,7 +665,7 @@ class PlaybackService : MediaSessionService() {
             )
             if (selection !is SelectionOutcome.Success) return@launch
             val (video, audio) = backgroundTracks(selection.selection)
-            val created = Media3SourceFactory(this@PlaybackService, videoMetadata(item.title))
+            val created = Media3SourceFactory(this@PlaybackService, videoMetadata(item.title, item.author, item.artworkUri))
                 .create(fresh, video, audio)
             if (created !is MediaSourceOutcome.Success) return@launch
             val currentPlayer = player ?: return@launch
@@ -745,12 +749,16 @@ class PlaybackService : MediaSessionService() {
             startPositionMs: Long = 0L,
             epId: Long? = null,
             seasonId: Long? = null,
+            author: String? = null,
+            artworkUri: String? = null,
         ): Boolean = start(
                 context,
                 listOf(
                     PlaybackServiceBridge.Entry(
                         playable = playable,
                         title = title,
+                        author = author,
+                        artworkUri = artworkUri,
                         startPositionMs = startPositionMs.coerceAtLeast(0L),
                         epId = epId,
                         seasonId = seasonId,

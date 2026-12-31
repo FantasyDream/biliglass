@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -481,40 +484,33 @@ fun MessageSettingsPage(
                             var muted by remember(session.talkerId, session.isMuted) {
                                 mutableStateOf(session.isMuted)
                             }
-                            GlassSettingsRow(
-                                title = session.name.ifBlank { "UID ${session.talkerId}" },
-                                subtitle = "推送${if (pushEnabled) "开" else "关"} · 免打扰${if (muted) "开" else "关"}",
-                                trailing = {
-                                    GlassChip(
-                                        text = if (pushEnabled) "推送开" else "推送关",
-                                        selected = pushEnabled,
-                                        onClick = {
-                                            val desired = !pushEnabled
-                                            scope.launch {
-                                                when (val outcome = repo.setPushSetting(session.talkerId, desired)) {
-                                                    is WriteOutcome.Confirmed -> pushEnabled = desired
-                                                    is WriteOutcome.Rejected -> { status = outcome.error.message; statusError = true }
-                                                    is WriteOutcome.Uncertain -> { status = "推送设置状态未确认"; statusError = true }
-                                                }
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+                                Text(
+                                    text = session.name.ifBlank { "UID ${session.talkerId}" },
+                                    style = TextStyles.label, color = ExtendedTheme.colors.text,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    SessionToggle("推送", pushEnabled, Modifier.weight(1f)) { desired ->
+                                        scope.launch {
+                                            when (val outcome = repo.setPushSetting(session.talkerId, desired)) {
+                                                is WriteOutcome.Confirmed -> pushEnabled = desired
+                                                is WriteOutcome.Rejected -> { status = outcome.error.message; statusError = true }
+                                                is WriteOutcome.Uncertain -> { status = "推送设置状态未确认"; statusError = true }
                                             }
-                                        },
-                                    )
-                                    GlassChip(
-                                        text = if (muted) "免打扰开" else "免打扰关",
-                                        selected = muted,
-                                        onClick = {
-                                            val desired = !muted
-                                            scope.launch {
-                                                when (val outcome = repo.setSessionMuted(session.talkerId, desired)) {
-                                                    is WriteOutcome.Confirmed -> muted = desired
-                                                    is WriteOutcome.Rejected -> { status = outcome.error.message; statusError = true }
-                                                    is WriteOutcome.Uncertain -> { status = "免打扰设置状态未确认"; statusError = true }
-                                                }
+                                        }
+                                    }
+                                    SessionToggle("免打扰", muted, Modifier.weight(1f)) { desired ->
+                                        scope.launch {
+                                            when (val outcome = repo.setSessionMuted(session.talkerId, desired)) {
+                                                is WriteOutcome.Confirmed -> muted = desired
+                                                is WriteOutcome.Rejected -> { status = outcome.error.message; statusError = true }
+                                                is WriteOutcome.Uncertain -> { status = "免打扰设置状态未确认"; statusError = true }
                                             }
-                                        },
-                                    )
-                                },
-                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                         GlassButton(
                             text = "刷新会话设置",
@@ -525,6 +521,17 @@ fun MessageSettingsPage(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SessionToggle(label: String, checked: Boolean, modifier: Modifier, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier.toggleable(checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), style = TextStyles.caption, color = ExtendedTheme.colors.textSecondary)
+        GlassSwitch(checked, onCheckedChange = null)
     }
 }
 
@@ -540,9 +547,8 @@ private fun ToggleRow(
         title = title,
         subtitle = subtitle,
         showDivider = showDivider,
-        trailing = {
-            GlassSwitch(checked = checked, onCheckedChange = onCheckedChange)
-        },
+        modifier = Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange),
+        trailing = { GlassSwitch(checked, onCheckedChange = null) },
     )
 }
 

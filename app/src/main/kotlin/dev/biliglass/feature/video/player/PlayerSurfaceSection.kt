@@ -74,12 +74,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
@@ -1307,37 +1303,19 @@ internal fun formatSpeedLabel(speed: Float): String =
     if (abs(speed - 1f) < 0.01f) "倍速" else "${formatSpeedNumber(speed)}x"
 
 internal object PlayerActionIcons {
-    val AudioTrack: ImageVector by lazy { PlayerPanelIcons.AudioTrack }
-    val Subtitles: ImageVector by lazy {
-        stroke(
-            "Subtitles",
-            "M6,5.8 L18,5.8 Q20,5.8 20,7.8 L20,16.2 Q20,18.2 18,18.2 L6,18.2 Q4,18.2 4,16.2 L4,7.8 Q4,5.8 6,5.8 Z " +
-                "M7.2,12.4 Q9,12 10.8,12.4 M13.2,12.4 Q15,12 16.8,12.4 M7.2,15 Q10.4,14.6 13.6,15",
-        )
-    }
-    val TextStyle: ImageVector by lazy { PlayerPanelIcons.TextStyle }
-    val Lock: ImageVector by lazy { PlayerPanelIcons.Lock }
-    val Camera: ImageVector by lazy { PlayerPanelIcons.Camera }
-    val Gif: ImageVector by lazy { PlayerPanelIcons.Gif }
-    val Download: ImageVector by lazy { PlayerPanelIcons.Download }
-    val Cast: ImageVector by lazy { PlayerPanelIcons.Cast }
-    val Equalizer: ImageVector by lazy { PlayerPanelIcons.Equalizer }
-    val Timer: ImageVector by lazy { PlayerPanelIcons.Timer }
-    val Repeat: ImageVector by lazy { PlayerPanelIcons.Repeat }
-    val Headphones: ImageVector by lazy { PlayerPanelIcons.Headphones }
-    val Stop: ImageVector by lazy { PlayerPanelIcons.Stop }
-
-    private fun stroke(name: String, path: String): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-            addPath(
-                pathData = PathParser().parsePathString(path).toNodes(),
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.75f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }.build()
+    val AudioTrack get() = BiliIcons.AudioTrack
+    val Subtitles get() = BiliIcons.Subtitles
+    val TextStyle get() = BiliIcons.TextStyle
+    val Lock get() = BiliIcons.Lock
+    val Camera get() = BiliIcons.Camera
+    val Gif get() = BiliIcons.Gif
+    val Download get() = BiliIcons.Download
+    val Cast get() = BiliIcons.Cast
+    val Equalizer get() = BiliIcons.Equalizer
+    val Timer get() = BiliIcons.Timer
+    val Repeat get() = BiliIcons.Repeat
+    val Headphones get() = BiliIcons.Headphones
+    val Stop get() = BiliIcons.Stop
 }
 
 @Composable

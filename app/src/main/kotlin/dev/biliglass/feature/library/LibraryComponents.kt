@@ -1,5 +1,7 @@
 package dev.biliglass.feature.library
 
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -303,6 +305,7 @@ fun LibraryEmptyState(
             Text(text = title, style = TextStyles.title, color = colors.text)
             Text(
                 text = message,
+                textAlign = TextAlign.Center,
                 style = TextStyles.bodyCompact,
                 color = colors.textSecondary,
             )
@@ -326,7 +329,7 @@ fun LibraryErrorCard(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(text = message, style = TextStyles.bodyCompact, color = colors.warning)
+            Text(text = message, style = TextStyles.bodyCompact, color = colors.warning, textAlign = TextAlign.Center)
             GlassButton(text = "重试", prominent = false, onClick = onRetry)
         }
     }
@@ -446,7 +449,7 @@ fun LibraryFolderEditDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable { isPublic = !isPublic },
+                .toggleable(value = isPublic, role = Role.Checkbox) { isPublic = it },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GlassCheckbox(checked = isPublic, onCheckedChange = null)
@@ -565,7 +568,7 @@ fun LibraryFolderPickerDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = !blocked) { onPick(folder) }
+                            .clickable(enabled = !blocked, role = Role.Button) { onPick(folder) }
                             .padding(vertical = 10.dp),
                     ) {
                         Text(

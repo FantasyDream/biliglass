@@ -51,7 +51,7 @@ import androidx.compose.ui.util.lerp
 import dev.biliglass.designsystem.glass.LocalBarButtons
 import dev.biliglass.designsystem.glass.floatingGlass
 import dev.biliglass.designsystem.theme.ExtendedTheme
-import dev.biliglass.designsystem.theme.Motion
+import dev.biliglass.designsystem.theme.LocalMotionConfig
 import dev.biliglass.designsystem.theme.PressFeedback
 import dev.biliglass.designsystem.theme.SmoothCornerShape
 import dev.biliglass.designsystem.theme.pressScale
@@ -92,8 +92,9 @@ fun GlassTabRow(
     tabs: @Composable () -> Unit,
 ) {
     val scroll = rememberScrollState()
+    val motion = LocalMotionConfig.current
     val spans = remember { TabSpans() }
-    val animated by animateFloatAsState(selectedTabIndex.toFloat(), Motion.snap(), label = "tabBubble")
+    val animated by animateFloatAsState(selectedTabIndex.toFloat(), motion.selection(), label = "tabBubble")
     val browsingBar = LocalBarButtons.current?.takeIf { it.browsing }
     val colors = ExtendedTheme.colors
     val emphasis = colors.emphasis
@@ -169,7 +170,8 @@ fun GlassTabRow(
             withFrameNanos { }
             if (selectedTabIndex !in spans.starts.indices) return@LaunchedEffect
             val center = inset + spans.starts[selectedTabIndex] + spans.widths[selectedTabIndex] / 2
-            scroll.animateScrollTo((center - scroll.viewportSize / 2).coerceIn(0, scroll.maxValue), Motion.settle())
+            val target = (center - scroll.viewportSize / 2).coerceIn(0, scroll.maxValue)
+            if (motion.reduceMotion) scroll.scrollTo(target) else scroll.animateScrollTo(target, motion.settle())
         }
     }
 }
@@ -187,7 +189,7 @@ fun GlassTab(
     val interactionSource = remember { MutableInteractionSource() }
     val color by animateColorAsState(
         if (selected) selectedContentColor else unselectedContentColor,
-        Motion.snap(),
+        LocalMotionConfig.current.selection(),
         label = "tabColor",
     )
     CompositionLocalProvider(LocalContentColor provides color, LocalContentAlpha provides 1f) {

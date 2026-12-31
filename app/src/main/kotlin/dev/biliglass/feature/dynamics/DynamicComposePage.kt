@@ -1,5 +1,6 @@
 package dev.biliglass.feature.dynamics
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -964,6 +965,7 @@ private fun DynamicMentionPickerDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .clickable(role = Role.Button) { onPick(user) }
                                 .padding(vertical = 6.dp, horizontal = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -971,7 +973,7 @@ private fun DynamicMentionPickerDialog(
                         ) {
                             CommunityAvatar(face = user.face, name = user.name, size = 34.dp)
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(user.name, style = TextStyles.bodyCompact, color = colors.text, maxLines = 1)
+                                Text(user.name, style = TextStyles.bodyCompact, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (user.fans > 0L) {
                                     Text("粉丝 ${user.fans}", style = TextStyles.footnote, color = colors.textSecondary)
                                 }

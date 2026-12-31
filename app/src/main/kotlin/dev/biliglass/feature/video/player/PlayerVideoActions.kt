@@ -48,7 +48,7 @@ internal fun PlayerVideoActions(state: VideoDetailUiState, vm: VideoDetailViewMo
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 PlayerPanelTextButton("投币", { close(); interaction.openCoinPanel() })
                 PlayerPanelTextButton("收藏", { close(); interaction.openFavoritePanel() })
-                PlayerPanelTextButton("分享", { close(); interaction.openSharePanel() })
+                PlayerPanelTextButton("分享", { close(); interaction.shareToSystem() })
             }
             if (!vm.isPgcMode) PlayerPanelActionRow("视频笔记", { notes = true })
         }

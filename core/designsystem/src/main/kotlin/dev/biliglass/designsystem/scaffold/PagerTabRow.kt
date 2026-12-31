@@ -1,6 +1,10 @@
 package dev.biliglass.designsystem.scaffold
 
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.layout.Box
+import dev.biliglass.designsystem.theme.MotionConfig
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -50,10 +54,10 @@ internal class PagerTabSpans {
 
     fun update(index: Int, start: Int, width: Int) {
         if (index < 0 || start < 0 || width <= 0) return
+        if (starts.getOrNull(index) == start && widths.getOrNull(index) == width) return
         val size = maxOf(starts.size, widths.size, index + 1)
         val newStarts = IntArray(size) { i -> if (i == index) start else starts.getOrElse(i) { -1 } }
         val newWidths = IntArray(size) { i -> if (i == index) width else widths.getOrElse(i) { -1 } }
-        if (newStarts.contentEquals(starts) && newWidths.contentEquals(widths)) return
         starts = newStarts
         widths = newWidths
     }
@@ -167,7 +171,19 @@ fun PagerTabRow(
 
 }
 
-val PagerTabRowHeight = 44.dp
+val PagerTabRowHeight = 48.dp
+
+private val TabEase = CubicBezierEasing(0.22f, 0f, 0.18f, 1f)
+
+/** Only tapped destinations animate. Direct drags keep the pager’s native gesture physics. */
+suspend fun PagerState.selectTabPage(index: Int, motion: MotionConfig) {
+    if (motion.reduceMotion) {
+        scrollToPage(index)
+    } else {
+        val duration = if (abs(index - currentPage) <= 1) 285 else 340
+        animateScrollToPage(index, animationSpec = tween(duration, easing = TabEase))
+    }
+}
 
 @Composable
 fun PagerTabLabel(label: String, emphasis: Float) {

@@ -15,16 +15,16 @@ class CollectionPlaybackTest {
         assertFalse(episodes[16].copy(cid = null).isPlaying("BVy", 41, null, 17))
     }
 
-    @Test fun collapsedWindowContainsCurrentEpisodeInBothOrders() {
-        for (reverse in listOf(true, false)) {
-            for (index in episodes.indices) {
-                val visible = episodes.visibleEpisodes(index, reverse, false)
-                assertEquals(12, visible.size)
-                assertTrue(episodes[index] in visible)
-                assertEquals(reverse, visible.first().page > visible.last().page)
-            }
-            assertEquals(32, episodes.visibleEpisodes(31, reverse, true).size)
+    @Test fun previewSurroundsPlayingPositionAndStaysWithinBounds() {
+        assertTrue(episodePreview(0, -1).isEmpty())
+        assertEquals(0..1, episodePreview(2, 1))
+        assertEquals(0..2, episodePreview(32, -1))
+        assertEquals(46..48, episodePreview(52, 47))
+        for (index in episodes.indices) {
+            val visible = episodePreview(episodes.size, index)
+            assertEquals(3, visible.count())
+            assertTrue(index in visible)
+            assertTrue(visible.all { it in episodes.indices })
         }
-        assertEquals(32, episodes.visibleEpisodes(-1, true, false).first().page)
     }
 }

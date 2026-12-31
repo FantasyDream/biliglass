@@ -38,4 +38,30 @@ class CollectionPanelTest {
         rule.onNodeWithText("正序").assertIsDisplayed()
         rule.onNodeWithText("3 / 3").assertIsDisplayed()
     }
+
+    @Test fun longCollectionOpensAtCurrentEpisodeAndAllowsJumpingBack() {
+        val episodes = (1..500).map { CollectionEpisode("BVx", 42, it.toLong(), "片段$it", it) }
+        val selected = mutableIntStateOf(347)
+        rule.setContent {
+            BiliGlassTheme {
+                DetailCollectionPanel(
+                    VideoCollection(7, "系列", episodes), "BVx", 42, selected.intValue.toLong(),
+                    selected.intValue, null, { selected.intValue = it.page },
+                )
+            }
+        }
+        rule.onNodeWithText("片段347").assertIsDisplayed()
+        rule.onNodeWithText("片段345").assertDoesNotExist()
+        rule.onNodeWithText("倒序").performClick()
+        rule.onNodeWithText("展开全部").performClick()
+        val list = hasAnyAncestor(hasTestTag("collection_episodes"))
+        rule.onNode(list and hasText("片段347")).assertIsDisplayed()
+        rule.onNodeWithTag("collection_episodes").performScrollToIndex(0)
+        rule.onNode(list and hasText("片段500")).assertIsDisplayed()
+        rule.onNodeWithText("定位当前集").performClick()
+        rule.onNode(list and hasText("片段348")).performClick()
+        rule.onNodeWithTag("collection_episodes").assertDoesNotExist()
+        rule.onNodeWithText("348 / 500").assertIsDisplayed()
+        rule.onNodeWithText("正序").assertIsDisplayed()
+    }
 }

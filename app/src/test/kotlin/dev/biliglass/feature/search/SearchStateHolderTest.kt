@@ -143,7 +143,7 @@ class SearchStateHolderTest {
             search = { keyword, _ -> ApiResult.Success(page(keyword, 1)) },
             suggest = { term ->
                 suggestCalls++
-                ApiResult.Success(listOf("$term-1", "$term-2"))
+                ApiResult.Success(listOf(term, "$term-1", "$term-2"))
             },
             hot = { ApiResult.Success(emptyList()) },
         )
@@ -161,6 +161,31 @@ class SearchStateHolderTest {
         advanceTimeBy(1)
         runCurrent()
         assertEquals(listOf("cat-1", "cat-2"), holder.state.value.suggestions)
+    }
+
+    @Test
+    fun blankSubmissionSearchesDefaultAndManualTimePhrasesArePreserved() = runTest {
+        val requests = mutableListOf<String>()
+        val holder = SearchStateHolder(
+            scope = this,
+            search = { keyword, page ->
+                requests += keyword
+                ApiResult.Success(page(keyword, page))
+            },
+            suggest = { ApiResult.Success(emptyList()) },
+            hot = { ApiResult.Success(emptyList()) },
+            defaultWord = { ApiResult.Success("默认搜索词") },
+        )
+        holder.initialize("")
+        advanceUntilIdle()
+        assertTrue(requests.isEmpty())
+        holder.submit(" ")
+        advanceUntilIdle()
+        assertEquals("默认搜索词", holder.state.value.query)
+        holder.submit("回到24小时前")
+        advanceUntilIdle()
+        assertEquals(listOf("默认搜索词", "回到24小时前"), requests)
+        assertEquals(requests.reversed(), holder.state.value.history)
     }
 
     @Test

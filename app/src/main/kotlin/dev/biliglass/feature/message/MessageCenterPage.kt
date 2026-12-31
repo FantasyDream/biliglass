@@ -682,7 +682,7 @@ private fun MessageQuickEntryRow(
                                 color = iconTint,
                             )
                             MessageNoticeKind.Like -> Icon(
-                                imageVector = BiliIcons.Favorite,
+                                imageVector = BiliIcons.ThumbUp,
                                 contentDescription = null,
                                 tint = iconTint,
                                 modifier = Modifier.size(20.dp),

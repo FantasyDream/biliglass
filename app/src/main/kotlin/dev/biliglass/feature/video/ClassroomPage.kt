@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.draw.clip
+import dev.biliglass.designsystem.theme.Corners
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -84,45 +87,49 @@ fun ClassroomPage(
                 StatusBanner(error ?: "加载失败", isError = true)
                 GlassButton(text = "重试", onClick = { reload++ })
             }
-            else -> Column(
+            else -> LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(padding)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(padding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 val loaded = season
                 if (loaded == null || loaded.episodes.isEmpty()) {
-                    EmptyStateCard(
-                        title = "暂无可播放课堂分集",
-                        message = loaded?.safeEmptyReason ?: "该课程可能已下架或当前账号无权限。",
-                        actionText = "重试",
-                        onAction = { reload++ },
-                    )
+                    item(key = "empty") {
+                        EmptyStateCard(
+                            title = "暂无可播放课堂分集",
+                            message = loaded?.safeEmptyReason ?: "该课程可能已下架或当前账号无权限。",
+                            actionText = "重试",
+                            onAction = { reload++ },
+                        )
+                    }
                 } else {
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            loaded.cover?.let { cover ->
-                                AsyncImage(
-                                    model = cover,
-                                    imageLoader = imageLoader,
-                                    contentDescription = loaded.title,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxWidth().size(180.dp),
-                                )
+                    item(key = "course") {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                loaded.cover?.let { cover ->
+                                    AsyncImage(
+                                        model = cover,
+                                        imageLoader = imageLoader,
+                                        contentDescription = loaded.title,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(Corners.sm),
+                                    )
+                                }
+                                Text(loaded.title.ifBlank { "课堂课程" }, style = TextStyles.title, color = ExtendedTheme.colors.text)
+                                Text("${loaded.episodes.size} 个分集", style = TextStyles.caption, color = ExtendedTheme.colors.textSecondary)
                             }
-                            Text(loaded.title.ifBlank { "课堂课程" }, style = TextStyles.title, color = ExtendedTheme.colors.text)
-                            Text("${loaded.episodes.size} 个分集", style = TextStyles.caption, color = ExtendedTheme.colors.textSecondary)
                         }
                     }
-                    loaded.episodes.forEach { episode ->
+                    itemsIndexed(loaded.episodes, key = { index, item -> "lesson-$index-${item.epId}" }) { _, episode ->
+                        val available = !episode.bad && episode.epId > 0L
                         GlassCard(
                             modifier = Modifier.fillMaxWidth(),
-                            onClick = if (episode.bad || episode.epId <= 0L) null else {
+                            onClick = if (!available) null else {
                                 {
                                     navigator.navigate(
                                         VideoDetail(
@@ -148,9 +155,9 @@ fun ClassroomPage(
                                     )
                                     Text(
                                         text = buildString {
-                                            if (episode.durationMs > 0L) append("${episode.durationMs / 60_000L} 分钟 · ")
+                                            if (episode.durationMs > 0L) append("${detailPlaybackTime(episode.durationMs)} · ")
                                             when {
-                                                episode.bad -> append("不可用")
+                                                !available -> append("不可用")
                                                 episode.paid -> append("付费内容")
                                                 else -> append("可播放")
                                             }
@@ -159,7 +166,7 @@ fun ClassroomPage(
                                         color = ExtendedTheme.colors.textSecondary,
                                     )
                                 }
-                                if (!episode.bad) {
+                                if (available) {
                                     Text("播放", style = TextStyles.caption, color = ExtendedTheme.colors.accent)
                                 }
                             }

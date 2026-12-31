@@ -1,5 +1,6 @@
 package dev.biliglass.feature.library
 
+import androidx.compose.foundation.layout.FlowRow
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -28,9 +29,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Divider
 import androidx.compose.material.Icon
@@ -48,17 +46,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -565,14 +559,20 @@ fun LaterPage(modifier: Modifier = Modifier) {
                 },
                 content = {
                     if (searchExpanded && loggedIn && !selectionActive) {
-                        LaterSearchRow(
+                        LibrarySearchRow(
                             value = keywordInput,
                             onValueChange = { keywordInput = it.take(60) },
+                            placeholder = "搜索稍后再看",
                             focusRequester = searchFocus,
                             onSubmit = {
                                 appliedKeyword = keywordInput.trim()
                                 closeSearch()
                             },
+                            onClear = {
+                                keywordInput = ""
+                                appliedKeyword = ""
+                            },
+                            inputTestTag = "later_search_input",
                         )
                     }
                 },
@@ -1002,67 +1002,6 @@ fun LaterPage(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun LaterSearchRow(
-    value: String,
-    onValueChange: (String) -> Unit,
-    focusRequester: FocusRequester,
-    onSubmit: () -> Unit,
-) {
-    val colors = ExtendedTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .heightIn(min = 48.dp)
-                .clip(Corners.full)
-                .background(colors.searchField)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = BiliIcons.Search,
-                contentDescription = null,
-                tint = colors.onSearchField,
-                modifier = Modifier.size(19.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = TextStyles.bodyCompact.copy(color = colors.text),
-                cursorBrush = SolidColor(colors.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).focusRequester(focusRequester),
-                decorationBox = { inner ->
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
-                        if (value.isEmpty()) {
-                            Text(
-                                text = "搜索稍后再看",
-                                style = TextStyles.bodyCompact,
-                                color = colors.onSearchField,
-                                maxLines = 1,
-                            )
-                        }
-                        inner()
-                    }
-                },
-            )
-        }
-        GlassButton(
-            text = "搜索",
-            prominent = false,
-            onClick = onSubmit,
-        )
-    }
-}
-
-@Composable
 private fun LaterUnderlineTabs(
     count: Int,
     viewedFilter: Int,
@@ -1072,7 +1011,7 @@ private fun LaterUnderlineTabs(
     val tabs = listOf(0 to "全部($count)", 2 to "未看完")
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(44.dp).selectableGroup(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).selectableGroup(),
             verticalAlignment = Alignment.Bottom,
         ) {
             tabs.forEach { (value, label) ->
@@ -1081,7 +1020,7 @@ private fun LaterUnderlineTabs(
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .height(44.dp)
+                        .heightIn(min = 48.dp)
                         .selectable(
                             selected = selected,
                             interactionSource = interaction,
@@ -1168,16 +1107,16 @@ private fun LaterSelectionActionBar(
     val colors = ExtendedTheme.colors
     Column(modifier = Modifier.fillMaxWidth().background(colors.sheet)) {
         Divider(color = colors.divider)
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             GlassButton(
+                destructive = true,
                 text = "移除所选（$selectedCount）",
                 prominent = false,
                 enabled = selectedCount > 0 && !busy,

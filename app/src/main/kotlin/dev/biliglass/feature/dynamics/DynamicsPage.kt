@@ -1,5 +1,7 @@
 package dev.biliglass.feature.dynamics
 
+import dev.biliglass.designsystem.scaffold.selectTabPage
+import dev.biliglass.designsystem.theme.LocalMotionConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -165,6 +167,7 @@ fun DynamicsPage(
     val mainId = sessions[AccountRole.Main]?.accountId
     var tab by rememberSaveable { mutableStateOf(DynamicsFeedTab.fromId(device.dynamicDefaultTab)) }
     val feedTabs = DynamicsFeedTab.entries
+    val tabMotion = LocalMotionConfig.current
     val pagerState = rememberPagerState(
         initialPage = tab.ordinal.coerceIn(0, feedTabs.lastIndex),
     ) { feedTabs.size }
@@ -407,10 +410,10 @@ fun DynamicsPage(
                 if (selected != DynamicsFeedTab.Article) {
                     showArticleListInput = false
                 }
-                scope.launch { pagerState.animateScrollToPage(selected.ordinal) }
+                scope.launch { pagerState.selectTabPage(selected.ordinal, tabMotion) }
             }
             DynamicsTabTapAction.SnapCurrentTab ->
-                scope.launch { pagerState.animateScrollToPage(tab.ordinal) }
+                scope.launch { pagerState.selectTabPage(tab.ordinal, tabMotion) }
             DynamicsTabTapAction.ScrollToTop ->
                 scope.launch { pageScroll.scrollToTop() }
             DynamicsTabTapAction.Refresh -> refresh()
@@ -452,7 +455,7 @@ fun DynamicsPage(
         }
         val target = tab.ordinal.coerceIn(0, feedTabs.lastIndex)
         if (pagerState.currentPage != target) {
-            pagerState.animateScrollToPage(target)
+            pagerState.selectTabPage(target, tabMotion)
         }
     }
     GlassScaffold(

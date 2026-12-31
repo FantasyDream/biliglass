@@ -9,6 +9,8 @@ data class PlaybackQueueItem(
     val aid: Long? = null,
     val cid: Long = 0L,
     val title: String = "",
+    val author: String? = null,
+    val artworkUri: String? = null,
     val page: Int = 1,
     val durationMs: Long = 0L,
     val mediaUrl: String? = null,
@@ -97,6 +99,8 @@ object PlaybackQueueRecovery {
     fun itemFromPlayable(
         playable: Playable,
         title: String,
+        author: String? = null,
+        artworkUri: String? = null,
         page: Int = 1,
         index: Int = page,
     ): PlaybackQueueItem {
@@ -108,6 +112,8 @@ object PlaybackQueueRecovery {
                 ?: null,
             cid = playable.cid,
             title = title,
+            author = author?.takeIf { it.isNotBlank() },
+            artworkUri = artworkUri?.takeIf { it.isNotBlank() },
             page = index,
             durationMs = playable.timeBase.durationMs,
             mediaUrl = primary?.primaryUrl,
@@ -174,6 +180,8 @@ object PlaybackServiceBridge {
     data class Entry(
         val playable: Playable,
         val title: String,
+        val author: String? = null,
+        val artworkUri: String? = null,
         val startPositionMs: Long = 0L,
         val epId: Long? = null,
         val seasonId: Long? = null,
@@ -203,6 +211,8 @@ object PlaybackServiceBridge {
     fun setSingle(
         playable: Playable,
         title: String,
+        author: String? = null,
+        artworkUri: String? = null,
         startPositionMs: Long = 0L,
         epId: Long? = null,
         seasonId: Long? = null,
@@ -212,6 +222,8 @@ object PlaybackServiceBridge {
                 Entry(
                     playable = playable,
                     title = title,
+                    author = author,
+                    artworkUri = artworkUri,
                     startPositionMs = startPositionMs.coerceAtLeast(0L),
                     epId = epId,
                     seasonId = seasonId,

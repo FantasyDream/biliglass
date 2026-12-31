@@ -586,7 +586,7 @@ fun DynamicCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     SocialAction(
-                        icon = BiliIcons.Favorite,
+                        icon = BiliIcons.ThumbUp,
                         text = dynamicActionLabel(item.stats.likeCount, "点赞"),
                         selected = item.stats.liked,
                         enabled = onLike != null,

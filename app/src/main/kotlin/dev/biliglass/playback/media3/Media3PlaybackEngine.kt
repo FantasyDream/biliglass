@@ -65,8 +65,8 @@ class Media3PlaybackEngine(
         (backend as Media3PlaybackBackend).setLocalMediaControls(enabled)
     }
 
-    fun setVideoMetadata(title: String, author: String?) {
-        (backend as Media3PlaybackBackend).setVideoMetadata(title, author)
+    fun setVideoMetadata(title: String, author: String?, artworkUri: String? = null) {
+        (backend as Media3PlaybackBackend).setVideoMetadata(title, author, artworkUri)
     }
 
     val playWhenReady: Boolean get() = (backend as Media3PlaybackBackend).playWhenReady
@@ -195,8 +195,8 @@ internal class Media3PlaybackBackend(
 
     val playWhenReady: Boolean get() = player?.playWhenReady == true
 
-    fun setVideoMetadata(title: String, author: String?) {
-        sourceFactory = Media3SourceFactory(context, videoMetadata(title, author))
+    fun setVideoMetadata(title: String, author: String?, artworkUri: String? = null) {
+        sourceFactory = Media3SourceFactory(context, videoMetadata(title, author, artworkUri))
     }
 
     fun setLocalMediaControls(enabled: Boolean) {

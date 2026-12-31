@@ -468,6 +468,7 @@ def set_large_font():
 
 
 def restore_font_defaults():
+    restart_app(3.5)
     deeplink("bilibili://settings", wait=3.0)
     open_section("字体与显示")
     wait_for("字体大小", role="text", exact=True, timeout=6)
@@ -554,7 +555,8 @@ def phase_home():
     )
 
     def open_pgc_detail():
-        back(1, 0.8)
+        if not find_node("home_subtab_bangumi", role="rid", exact=True):
+            deeplink("bilibili://root", wait=2.5)
         tap_rid("home_subtab_bangumi", wait=2.5)
         scroll_to_top(3)
         for candidate in ("凡人修仙传", "名侦探柯南（中配）", "镇魂街 第五季"):
@@ -595,13 +597,14 @@ def phase_home():
 
     def pgc_episode_grid():
         tap_text("简介", exact=True, wait=2.5)
-        exp = find_node("全部 329 集", role="text", exact=False)
-        if not exp:
-            scroll_to_top(3)
-            exp = find_node("全部 329 集", role="text", exact=False)
-        if not exp:
-            raise RuntimeError("全部 329 集 not visible")
-        tap_node(exp, "全部 329 集", wait=3.0)
+        for _ in range(4):
+            exp = next((n for n in parse_nodes() if re.match(r"全部\s*\d+\s*集", n["text"])), None)
+            if exp:
+                tap_node(exp, exp["text"], wait=1.0)
+                break
+            swipe(540, 1800, 540, 1200, 450, wait=0.7)
+        else:
+            raise RuntimeError("episode list not visible")
         snap("76c-pgc-episode-grid", wait=0.3)
 
     safe("home:pgc-episodes", pgc_episode_grid)
@@ -658,6 +661,7 @@ def phase_home():
     def large_font_variants():
         try:
             set_large_font()
+            restart_app(4.0)
             deeplink("bilibili://root", wait=2.5)
             tap_rid("home_subtab_recommend", wait=3.5)
             snap("01b-home-recommend-large-font", require="推荐")
@@ -742,13 +746,14 @@ def phase_dynamics():
     safe("dynamics:detail", dynamic_detail)
 
 
-def open_live_more():
-    n = find_node("更多操作", role="desc", exact=True) or find_node(
-        "更多操作", role="text", exact=True
-    )
-    if not n:
-        raise RuntimeError("more action not found")
-    tap_node(n, "更多操作", wait=0.8)
+def tap_live_control(label):
+    node = find_node(label, role="desc")
+    if not node:
+        tap_xy(360, 540, wait=0.25)
+        node = find_node(label, role="desc")
+    if not node:
+        raise RuntimeError(f"live player control not found: {label}")
+    tap_node(node, label, wait=1.0)
 
 
 def phase_live():
@@ -791,30 +796,21 @@ def phase_live():
 
     safe("live:room", open_room)
 
-    def room_overlays():
-        for name in ("25-live-room-quality", "26-live-room-line"):
-            try:
-                open_live_more()
-                snap(name)
-            finally:
-                back(1, 0.7)
-        if find_node("醒目留言", exact=True) or find_node("SuperChat", exact=False):
-            if find_node("醒目留言", exact=True):
-                tap_text("醒目留言", exact=True, wait=1.0)
-            else:
-                tap_text("SuperChat", exact=False, wait=1.0)
-            snap("27-live-room-superchat")
+    def stream_picker(label, name):
+        tap_live_control(label)
+        try:
+            snap(name, require="直播源")
+        finally:
             back(1, 0.7)
-        if find_node("贡献榜", exact=True):
-            tap_text("贡献榜", exact=True, wait=2.5)
-            snap("28-live-room-contribution-rank")
-            back(1, 0.7)
-        open_live_more()
-        n = find_node("直播设置", role="text", exact=True) or find_node(
-            "直播设置", role="desc", exact=True
-        )
-        if n:
-            tap_node(n, "直播设置", wait=1.0)
+
+    safe("live:quality", lambda: stream_picker("切换清晰度", "25-live-room-quality"))
+    safe("live:line", lambda: stream_picker("切换线路", "26-live-room-line"))
+    for label, name in [("醒目留言", "27-live-room-superchat"), ("贡献榜", "28-live-room-contribution-rank")]:
+        safe(name, lambda tab=label, state=name: (tap_text(tab, wait=1.8), snap(state, require=tab)))
+
+    def room_settings():
+        tap_desc("直播设置", exact=True, wait=1.0)
+        try:
             snap("29-live-room-settings")
             for name, desc in [
                 (
@@ -832,20 +828,17 @@ def phase_live():
             ]:
                 swipe(540, 1750, 540, 700, 500, wait=0.8)
                 snap(name, desc)
+        finally:
             back(1, 0.8)
-        else:
-            back(1, 0.7)
-        open_live_more()
-        n = find_node("全屏观看", role="text", exact=True) or find_node(
-            "全屏", role="desc", exact=True
-        )
-        if not n:
-            raise RuntimeError("fullscreen action not found")
-        tap_node(n, "全屏", wait=2.2)
-        snap("30-live-room-fullscreen")
+
+    safe("live:settings", room_settings)
+
+    def room_fullscreen():
+        tap_live_control("全屏观看")
+        snap("30-live-room-fullscreen", wait=1.2)
         back(1, 1.2)
 
-    safe("live:overlays", room_overlays)
+    safe("live:fullscreen", room_fullscreen)
 
 
 def clear_search():
@@ -987,245 +980,200 @@ def phase_login_qr():
     back(1, 0.8)
 
 
-def player_show_controls():
-    sleep(4.2)
-    tap_xy(540, 580, wait=0.15)
+def player_control(label):
+    # Read and tap from one hierarchy snapshot before the controls auto-hide.
+    for _ in range(3):
+        node = find_node(label, role="desc", exact=True, ymax=750)
+        if node:
+            return node
+        tap_xy(260, 405, wait=0.35)
+    raise RuntimeError(f"player control missing: {label}")
 
 
-def player_tap_control(label):
-    player_show_controls()
-    coords = {
-        "画质与编码": (794, 197),
-        "倍速": (904, 197),
-        "更多": (1011, 197),
-        "全屏": (1016, 673),
-    }
-    if label not in coords:
-        raise RuntimeError(f"player control missing: {label}")
-    tap_xy(*coords[label], wait=1.0)
-    print(f"player:{label}")
-
-
-def player_open_more():
-    player_tap_control("更多")
-
-
-def player_close_panel():
-    n = find_node("关闭", role="desc", exact=True, ymin=700, ymax=950)
-    if n:
-        tap_node(n, "close panel", wait=0.7)
-    else:
-        back(1, 0.7)
-
-
-def player_back_to_more():
-    n = find_node("返回更多", role="desc", exact=True)
-    if n:
-        tap_node(n, "返回更多", wait=0.7)
-    else:
-        back(1, 0.7)
-
-
-def player_open_more_action(label):
-    player_open_more()
-    for _ in range(4):
-        swipe(540, 1100, 540, 2000, 350, wait=0.4)
-    n = find_node(label, role="text", exact=True, ymin=250, ymax=2100)
-    if not n:
-        raise RuntimeError(f"more action missing: {label}")
-    tap_node(n, f"more:{label}", wait=1.0)
-
-
-def find_interaction(desc):
-    return find_node(desc, role="desc", exact=True, ymin=1100, ymax=1750)
-
-
-def select_comment_chip(label):
-    n = find_node(label, role="text", exact=True, ymin=250, ymax=1000)
-    if not n:
-        swipe(540, 900, 540, 1850, 450, wait=0.7)
-        n = find_node(label, role="text", exact=True, ymin=250, ymax=1200)
-    if not n:
-        raise RuntimeError(f"comment chip missing: {label}")
-    tap_node(n, f"comment:{label}", wait=2.2)
+def open_player_settings():
+    # Controls can time out between the accessibility dump and the tap.
+    for _ in range(3):
+        tap_node(player_control("更多"), "播放设置", wait=0.8)
+        if wait_for("播放设置", role="text", exact=True, timeout=2):
+            return
+    raise RuntimeError("player settings did not open")
 
 
 def phase_video():
     print("== phase video ==")
 
-    def video_player():
-        restart_app(4.5)
-        deeplink("bilibili://video/BV1G8UDzvEcR", wait=7.0)
-        sleep(4.2)
-        player_show_controls()
+    def group(label, fn):
+        def run():
+            restart_app(3.5)
+            deeplink("bilibili://video/BV1G8UDzvEcR", wait=6.0)
+            if not wait_for("video_detail", role="rid", exact=True, timeout=6):
+                raise RuntimeError("video detail unavailable")
+            fn()
+        safe("video:" + label, run)
+
+    def controls():
+        player_control("更多")
         snap("50-video-detail-controls-shown")
         sleep(4.5)
+        if find_node("更多", role="desc", exact=True, ymax=360):
+            tap_xy(260, 405, wait=0.6)
+        if find_node("更多", role="desc", exact=True, ymax=360):
+            raise RuntimeError("player controls still visible")
         snap("51-video-detail-controls-hidden")
-        player_tap_control("画质与编码")
-        snap("52-video-player-quality")
-        player_close_panel()
-        player_tap_control("倍速")
-        snap("53-video-player-speed")
-        player_close_panel()
-        player_open_more()
-        snap("54-video-player-more")
-        swipe(540, 1950, 540, 850, 500, wait=0.8)
-        snap("54b-video-player-more-panel")
-        swipe(540, 1950, 540, 850, 500, wait=0.8)
-        snap("54c-video-player-more-panel-lower")
-        swipe(540, 1950, 540, 850, 500, wait=0.8)
-        snap("54d-video-player-more-panel-bottom")
-        player_close_panel()
-        for label, name in [
-            ("音轨", "55-video-player-audio"),
-            ("字幕", "57-video-player-subtitles"),
-            ("音效", "59-video-player-sound-effects"),
-            ("定时", "60-video-player-timer"),
-            ("循环", "61-video-player-loop"),
-        ]:
-            player_open_more_action(label)
-            snap(name)
-            if label == "字幕":
-                opened_sub = False
-                try:
-                    tap_text("字幕与语言", exact=True, wait=1.0)
-                    snap(
-                        "57b-video-subtitle-language",
-                        "视频详情 · 字幕与语言面板",
-                    )
-                    opened_sub = True
-                except Exception as exc:
-                    log_error("video:subtitle-language", exc)
-                if opened_sub:
-                    back(1, 0.8)
-            player_back_to_more()
-            player_close_panel()
-        player_open_more_action("弹幕设置")
-        snap("56-video-danmaku-settings")
-        swipe(540, 1900, 540, 1000, 500, wait=0.8)
-        snap("56b-video-danmaku-settings-lower")
-        swipe(540, 1900, 540, 1000, 500, wait=0.8)
-        snap("56c-video-danmaku-settings-scroll2")
-        swipe(540, 1500, 540, 700, 500, wait=1.0)
-        swipe(540, 1500, 540, 700, 500, wait=1.0)
-        snap("56d-video-danmaku-settings-filters")
-        swipe(540, 1500, 540, 700, 500, wait=1.0)
-        swipe(540, 1500, 540, 700, 500, wait=1.0)
-        snap("56e-video-danmaku-settings-bottom")
-        if find_node("完成", exact=True):
-            tap_text("完成", exact=True, wait=0.8)
-        else:
-            back(1, 0.7)
-        player_open_more_action("字幕样式")
-        snap("58-video-subtitle-style")
-        dismiss_dialog()
-        player_open_more_action("投屏")
-        snap("64-cast-dialog")
-        dismiss_dialog()
-        player_open_more_action("缓存")
-        snap("65-download-selection-dialog")
-        dismiss_dialog()
-        player_open_more_action("锁定屏幕")
-        snap("62-video-player-locked")
-        n = find_node("解锁", role="desc", exact=True)
-        if n:
-            tap_node(n, "解锁", wait=0.6)
-        n = find_node("发弹幕", role="desc", exact=True, ymin=680, ymax=920)
-        if n:
-            tap_node(n, "发弹幕", wait=0.9)
-            snap("63-send-danmaku")
-            dismiss_dialog()
-        player_show_controls()
-        tap_xy(1016, 673, wait=2.0)
-        snap("66-video-player-fullscreen")
-        back(1, 1.2)
 
-    safe("video:player", video_player)
+    def overview():
+        tap_text("更多", exact=True, ymin=700, ymax=1700)
+        snap("166-video-detail-expanded", require="收起")
+        node = find_scroll("展开全部", exact=True)
+        if not node:
+            raise RuntimeError("no long collection in this sample")
+        tap_node(node, "展开全部", wait=1.0)
+        try:
+            snap("167-video-collection-expanded", require="定位当前集")
+        finally:
+            back()
+        if not find_scroll("related_video", exact=True, role="rid"):
+            raise RuntimeError("related videos missing")
+        swipe(540, 1850, 540, 980, 450, wait=0.9)
+        snap("168-video-detail-related", require="related_video", role="rid")
 
-    def video_interactions():
-        restart_app(4.5)
-        deeplink("bilibili://video/BV1G8UDzvEcR", wait=7.0)
-        sleep(2.0)
-        for label, name, dismiss_text in [
-            ("更多", "69-interaction-more-menu", "取消"),
-            ("投币", "69b-video-coin-dialog", "取消"),
-            ("收藏", "69c-video-favorite-dialog", "取消"),
-            ("分享", "69d-video-share-dialog", "关闭"),
-        ]:
-            node = find_interaction(label)
-            if node:
-                tap_node(node, f"interaction:{label}", wait=0.9)
-                snap(name)
-                if find_node(dismiss_text, exact=True):
-                    tap_text(dismiss_text, exact=True, wait=0.7)
-                else:
-                    back(1, 0.7)
-            else:
-                raise RuntimeError(f"interaction missing: {label}")
-        tabs = find_node("简介", role="text", exact=True, ymin=600, ymax=900)
-        if tabs:
-            tap_node(tabs, "简介", wait=1.0)
-        n = find_node("展开", role="text", exact=True)
-        if n:
-            tap_node(n, "展开简介", wait=1.0)
-            snap("166-video-detail-expanded")
-        else:
-            raise RuntimeError("expand intro not visible")
-        for _ in range(5):
-            n = find_node("展开全部", role="text", exact=True)
-            if n and 400 < n["center"][1] < 2100:
-                tap_node(n, "展开全部", wait=1.0)
-                snap("167-video-collection-expanded")
-                break
-            swipe(540, 1900, 540, 900, 500, wait=0.8)
-        else:
-            raise RuntimeError("collection expand-all not visible")
-        for _ in range(8):
-            if find_node("相关推荐", exact=True):
-                break
-            swipe(540, 1900, 540, 700, 500, wait=0.8)
-        snap("168-video-detail-related")
-        for _ in range(8):
-            swipe(540, 700, 540, 1950, 350, wait=0.4)
-        comment_tab = find_node("评论", role="text", exact=False, ymin=600, ymax=900)
-        if not comment_tab:
-            raise RuntimeError("comments tab not visible")
-        tap_node(comment_tab, "comments tab", wait=3.2)
-        snap("67-video-comments")
-        snap("67b2-video-comments-toolbar")
-        cnode = find_node("comment_composer_trigger", role="rid", exact=True)
-        if not cnode:
-            cnode = next(
-                (x for x in parse_nodes() if x["text"] == "发一条友善的评论…"), None
-            )
-        if cnode:
-            tap_node(cnode, "comment composer", wait=1.0)
-            snap("67a-video-comment-composer")
-            dismiss_dialog()
-        else:
-            log_error("video:composer", RuntimeError("comment composer trigger not found"))
-        for label, name in [
-            ("最新", "67c-video-comments-latest"),
-            ("UP主", "67d-video-comments-filter-up"),
-            ("VIP", "67e-video-comments-filter-vip"),
-            ("含链接", "67f-video-comments-filter-links"),
-        ]:
-            select_comment_chip(label)
-            snap(name)
-        for label in ("全部", "最热"):
+    def interactions():
+        # The system chooser may show private contacts. Only capture app-owned controls.
+        def interaction_panel(label, name, marker):
+            tap_desc(label, ymin=650, ymax=2000)
             try:
-                select_comment_chip(label)
-            except Exception:
-                pass
-        for n in parse_nodes():
-            if n["desc"] == "更多操作" and 700 < n["center"][1] < 2100:
-                tap_node(n, "comment more", wait=0.9)
-                snap("68-comment-more-menu")
-                back(1, 0.7)
-                return
-        raise RuntimeError("comment more button not visible")
+                snap(name, require=marker, timeout=3)
+            finally:
+                back()
+        for label, name, marker in [
+            ("更多操作", "69-interaction-more-menu", "缓存视频"),
+            ("投币", "69b-video-coin-inline", "投币支持"),
+            ("收藏", "69c-video-favorite-inline", "选择收藏夹"),
+        ]:
+            safe(name, lambda: interaction_panel(label, name, marker))
 
-    safe("video:interactions-comments", video_interactions)
+    def comments():
+        tap_rid("comments_preview_card", wait=2)
+        snap("67-video-comments", require="comments_panel", role="rid")
+        snap("67b2-video-comments-toolbar", require="comment_sort_button", role="rid")
+
+        def composer():
+            tap_rid("comment_composer_trigger")
+            try:
+                snap("67a-video-comment-composer", require="发送", timeout=3)
+            finally:
+                back()
+        safe("video:composer", composer)
+
+        def select(label, menu, name):
+            if menu:
+                tap_rid(menu, wait=0.6)
+            tap_text(label, exact=True, wait=1.6)
+            if name:
+                snap(name, require=f"筛选：{label}" if menu == "comment_filter_button" else "comments_panel")
+        for label, menu, name in [
+            ("最新", "comment_sort_button", "67c-video-comments-latest"),
+            ("UP主", None, "67d-video-comments-filter-up"),
+            ("VIP", "comment_filter_button", "67e-video-comments-filter-vip"),
+            ("含链接", "comment_filter_button", "67f-video-comments-filter-links"),
+            ("全部", None, None),
+            ("最热", "comment_sort_button", None),
+        ]:
+            safe("comment:" + label, lambda: select(label, menu, name))
+        tap_desc("更多操作", exact=True, ymin=840, ymax=2100)
+        snap("68-comment-more-menu", require="复制内容")
+
+    def settings():
+        def open_panel(path):
+            open_player_settings()
+            for label in path:
+                node = find_scroll(label, exact=True, max_scrolls=3)
+                if not node:
+                    raise RuntimeError(f"player option missing: {label}")
+                tap_node(node, label, wait=0.9)
+
+        def panel(path, name, marker):
+            try:
+                open_panel(path)
+                snap(name, require=marker, timeout=3)
+                if not path:
+                    for state in ["54b-video-player-more-panel", "54c-video-player-more-panel-lower",
+                                  "54d-video-player-more-panel-bottom"]:
+                        swipe(540, 1900, 540, 950, 450, wait=0.6)
+                        snap(state, require="播放设置")
+                if name == "56-video-danmaku-settings":
+                    for section, state in [
+                        ("显示区域", "56b-video-danmaku-settings-lower"),
+                        ("类型与合并", "56c-video-danmaku-settings-scroll2"),
+                        ("屏蔽规则", "56d-video-danmaku-settings-filters"),
+                        ("云端屏蔽同步", "56e-video-danmaku-settings-bottom"),
+                    ]:
+                        if find_scroll(section, max_scrolls=5):
+                            snap(state)
+                        else:
+                            log_error(state, RuntimeError(f"missing section: {section}"))
+            finally:
+                # A subpage may be a dialog above the settings panel.
+                for _ in range(3):
+                    nodes = parse_nodes()
+                    close = next((n for n in nodes if n["desc"] == "关闭"), None)
+                    if close:
+                        tap_node(close, "关闭", wait=0.7)
+                    elif any(n["rid"] == "video_detail" for n in nodes):
+                        break
+                    else:
+                        back()
+
+        for path, name, marker in [
+            ([], "54-video-player-more", "播放设置"),
+            (["画质与编码"], "52-video-player-quality", "清晰度"),
+            (["播放倍速"], "53-video-player-speed", "预设倍速"),
+            (["音质与音轨"], "55-video-player-audio", "音轨"),
+            (["字幕与弹幕"], "57-video-player-subtitles", "字幕与语言"),
+            (["字幕与弹幕", "字幕与语言"], "57b-video-subtitle-language", "字幕轨道"),
+            (["播放器音量"], "59-video-player-sound-effects", "响度均衡"),
+            (["定时关闭"], "60-video-player-timer", "预设时长"),
+            (["播放顺序"], "61-video-player-loop", "单集循环"),
+            (["字幕与弹幕", "弹幕设置"], "56-video-danmaku-settings", "总览"),
+            (["字幕与弹幕", "字幕样式"], "58-video-subtitle-style", "字幕设置"),
+            (["播放工具", "投屏"], "64-cast-dialog", "DLNA"),
+            (["播放工具", "离线缓存"], "65-download-selection-dialog", "离线下载"),
+        ]:
+            safe(name, lambda: panel(path, name, marker))
+
+    def player_action(label, name, marker):
+        tap_node(player_control(label), label, wait=1.2)
+        if label == "全屏":
+            # Android's immersive-mode tutorial covers the first fullscreen launch.
+            if find_node("目前处于全屏模式", exact=True, xmax=3000):
+                tap_node(find_node("知道了", exact=True, xmax=3000), "全屏提示")
+            # The exit button is outside the portrait viewport in landscape.
+            if not find_node(marker, role="desc", xmax=3000):
+                tap_xy(300, 440, wait=0.4)
+            if not wait_for(marker, role="desc", timeout=4, xmax=3000):
+                raise RuntimeError("fullscreen controls unavailable")
+            snap(name)
+        else:
+            snap(name, require=marker, timeout=4)
+        back()
+
+    def locked():
+        open_player_settings()
+        tap_node(find_scroll("播放工具"), "播放工具")
+        tap_text("锁屏", exact=True)
+        if not find_node("解锁", role="desc"):
+            tap_xy(260, 405, wait=0.4)
+        snap("62-video-player-locked", require="解锁")
+        tap_node(player_control("解锁"), "解锁")
+
+    group("overview", overview)
+    group("comments", comments)
+    group("interactions", interactions)
+    group("controls", controls)
+    group("settings", settings)
+    group("send", lambda: player_action("发弹幕", "63-send-danmaku", "发送弹幕"))
+    group("fullscreen", lambda: player_action("全屏", "66-video-player-fullscreen", "退出全屏"))
+    group("locked", locked)
 
 
 def phase_account():
@@ -1263,7 +1211,7 @@ def phase_account():
             (
                 x
                 for x in parse_nodes()
-                if x["text"] == "设置" and x["clickable"] and x["center"][1] > 500
+                if x["text"] == "设置" and 500 < x["center"][1] < 2200
             ),
             None,
         )
@@ -1273,7 +1221,7 @@ def phase_account():
                 (
                     x
                     for x in parse_nodes()
-                    if x["text"] == "设置" and x["clickable"] and x["center"][1] > 350
+                    if x["text"] == "设置" and 350 < x["center"][1] < 2200
                 ),
                 None,
             )
@@ -1323,9 +1271,8 @@ def phase_library():
         if find_node("历史记录菜单", role="desc"):
             tap_desc("历史记录菜单", wait=0.8)
             tap_text("多选", exact=True, wait=0.8)
-            snap("121f-history-multiselect")
-            tap_desc("历史记录菜单", wait=0.8)
-            tap_text("完成多选", exact=True, wait=0.8)
+            snap("121f-history-multiselect", require="取消多选")
+            tap_desc("取消多选", exact=True, wait=0.8)
         if find_node("搜索历史记录", role="desc"):
             tap_desc("搜索历史记录", wait=1.0)
             ed = next((x for x in parse_nodes() if "EditText" in x["cls"]), None)
@@ -1924,6 +1871,9 @@ def phase_messages():
 
     def whisper():
         deeplink("bilibili://message?tab=reply", wait=4.0)
+        switch = find_node("‹ 私信", role="text", exact=True)
+        if switch:
+            tap_node(switch, "私信", wait=1.0)
         opened = False
         for _ in range(5):
             n = find_node("全部私信", exact=True)

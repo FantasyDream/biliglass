@@ -30,6 +30,7 @@ android {
     sourceSets {
         getByName("main") {
             assets.srcDir("../app/src/fixture/assets")
+            kotlin.srcDir("../app/src/playbackTest/kotlin")
         }
     }
 }

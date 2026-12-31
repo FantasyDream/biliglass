@@ -1,5 +1,6 @@
 package dev.biliglass.feature.dynamics
 
+import androidx.compose.ui.text.style.TextOverflow
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -270,6 +271,7 @@ fun ArticleDetailPage(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
                                     .clickable(
                                         enabled = current.authorMid > 0L,
                                         role = Role.Button,
@@ -285,6 +287,7 @@ fun ArticleDetailPage(
                                 CommunityAvatar(current.authorFace, current.authorName, size = 36.dp)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
+                                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                                         text = current.authorName.ifBlank { "未知作者" },
                                         style = TextStyles.nameCompact,
                                         color = colors.text,
@@ -333,6 +336,7 @@ fun ArticleDetailPage(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(Corners.xs)
+                                    .heightIn(min = 48.dp)
                                     .clickable(role = Role.Button) { showListPage = true }
                                     .padding(vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -448,6 +452,8 @@ private fun ArticleCommentRow(comment: DynamicComment) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
+                        modifier = Modifier.weight(1f, fill = false),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                         text = comment.authorName.ifBlank { "用户" },
                         style = TextStyles.nameCompact,
                         color = colors.text,
@@ -494,7 +500,7 @@ private fun ArticleActionBar(
                 modifier = Modifier.weight(1f),
             )
             ArticleBarAction(
-                icon = BiliIcons.Bookmark,
+                icon = BiliIcons.Star,
                 count = stats.favoriteCount,
                 accessibilityLabel = if (stats.favorited) "取消收藏专栏" else "收藏专栏",
                 selected = stats.favorited,
@@ -511,7 +517,7 @@ private fun ArticleActionBar(
                 modifier = Modifier.weight(1f),
             )
             ArticleBarAction(
-                icon = BiliIcons.Favorite,
+                icon = BiliIcons.ThumbUp,
                 count = stats.likeCount,
                 accessibilityLabel = if (stats.liked) "取消点赞专栏" else "点赞专栏",
                 selected = stats.liked,
@@ -566,7 +572,7 @@ private fun ArticleBarAction(
             modifier = Modifier.size(20.dp),
         )
         Text(
-            text = CountLabel(count),
+            text = accessibilityLabel.removePrefix("取消").removeSuffix("专栏") + " " + CountLabel(count),
             style = TextStyles.micro,
             color = tint,
             maxLines = 1,

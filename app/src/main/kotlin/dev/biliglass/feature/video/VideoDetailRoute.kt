@@ -201,7 +201,7 @@ fun VideoDetailRoute(detail: VideoDetail, modifier: Modifier = Modifier) {
         }
         DisposableEffect(lifecycleOwner, viewModel) {
             val foreground = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            viewModel.setPlaybackVisibility(true, !foreground && !inPip && !latestState.value.audioOnly && !latestState.value.playbackPreferences.backgroundPlayback)
+            viewModel.setPlaybackVisibility(true, !foreground && !inPip && !latestState.value.audioOnly && !latestState.value.allowsBackgroundPlayback)
             val observer = LifecycleEventObserver { _, event ->
                 val current = latestState.value
                 val playing = viewModel.engine.playWhenReady || current.playback.isPlaying ||
@@ -218,35 +218,35 @@ fun VideoDetailRoute(detail: VideoDetail, modifier: Modifier = Modifier) {
                             PictureInPictureController.isSupported(act)
                         val leavingApp = act == null || (!act.isFinishing && !act.isChangingConfigurations)
                         if (pageActive && leavingApp && VideoBackgroundPlaybackPolicy.shouldHandoff(
-                                backgroundPlayback = current.playbackPreferences.backgroundPlayback,
+                                backgroundPlayback = current.allowsBackgroundPlayback,
                                 audioOnly = current.audioOnly,
                                 playing = playing,
                                 inPip = inPipNow,
                                 autoEnterPip = canAutoPip,
                             )
                         ) {
-                            viewModel.handoffToBackgroundPlayback(context)
+                            viewModel.keepCurrentPlayerAlive()
                         }
                     }
                     Lifecycle.Event.ON_STOP -> {
                         val inPipNow = activity != null &&
                             PictureInPictureController.isEnteringPictureInPicture(activity)
                         if (VideoBackgroundPlaybackPolicy.shouldBlockInBackground(
-                                backgroundPlayback = current.playbackPreferences.backgroundPlayback,
+                                backgroundPlayback = current.allowsBackgroundPlayback,
                                 audioOnly = current.audioOnly,
                                 inPip = inPipNow,
                             )
                         ) {
                             viewModel.setPlaybackVisibility(true, blockBackground = true)
                         } else if (pageActive && VideoBackgroundPlaybackPolicy.shouldHandoff(
-                                backgroundPlayback = current.playbackPreferences.backgroundPlayback,
+                                backgroundPlayback = current.allowsBackgroundPlayback,
                                 audioOnly = current.audioOnly,
                                 playing = playing,
                                 inPip = inPipNow,
                                 autoEnterPip = false,
                             )
                         ) {
-                            viewModel.handoffToBackgroundPlayback(context)
+                            viewModel.keepCurrentPlayerAlive()
                         }
                     }
                     Lifecycle.Event.ON_RESUME -> {

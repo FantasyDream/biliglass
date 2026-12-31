@@ -57,6 +57,7 @@ import dev.biliglass.data.search.SearchScope
 import dev.biliglass.designsystem.components.BiliIcons
 import dev.biliglass.designsystem.components.GlassButton
 import dev.biliglass.designsystem.components.GlassIconButton
+import dev.biliglass.designsystem.components.GlassConfirmDialog
 import dev.biliglass.designsystem.scaffold.GlassScaffold
 import dev.biliglass.designsystem.scaffold.GlassTab
 import dev.biliglass.designsystem.scaffold.GlassTabRow
@@ -229,7 +230,7 @@ fun ScopedSearchScreen(
                     if (state.keyword.isNotEmpty()) {
                         Box(
                             modifier = Modifier
-                                .size(44.dp)
+                                .size(48.dp)
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
@@ -350,8 +351,9 @@ fun ScopedSearchScreen(
                         val feedItem = remember(card, state.scope) {
                             card.toFeedItem(prefix = "scoped:${state.scope.name.lowercase()}")
                         }
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             VideoRowCard(
+                                modifier = Modifier.weight(1f),
                                 item = feedItem,
                                 onClick = { routeSearchCard(navigator, card) },
                                 onNotInterested = if (feedItem.canPersistNotInterested()) {
@@ -377,17 +379,25 @@ fun ScopedSearchScreen(
                                 },
                             )
                             if (state.scope == SearchScope.History && !card.deleteKey.isNullOrBlank()) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                                    horizontalArrangement = Arrangement.End,
-                                ) {
-                                    dev.biliglass.designsystem.components.GlassTextButton(
-                                        text = if (state.deletingId == card.id) "删除中…" else "删除记录",
-                                        color = colors.textSecondary,
-                                        onClick = {
+                                var confirming by remember(card.id) { mutableStateOf(false) }
+                                GlassIconButton(
+                                    icon = BiliIcons.Close,
+                                    contentDescription = "删除记录：${feedItem.title}",
+                                    enabled = state.deletingId == null,
+                                    onClick = { confirming = true },
+                                    modifier = Modifier.testTag("scoped_delete_${card.id}"),
+                                )
+                                if (confirming) {
+                                    GlassConfirmDialog(
+                                        title = "删除这条观看记录？",
+                                        message = feedItem.title,
+                                        confirmText = "删除",
+                                        destructive = true,
+                                        onDismiss = { confirming = false },
+                                        onConfirm = {
+                                            confirming = false
                                             if (state.deletingId == null) viewModel.deleteResult(card)
                                         },
-                                        modifier = Modifier.testTag("scoped_delete_${card.id}"),
                                     )
                                 }
                             }

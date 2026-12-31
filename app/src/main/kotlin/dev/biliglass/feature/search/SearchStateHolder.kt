@@ -60,6 +60,8 @@ data class SearchUiState(
     val articleZone: SearchArticleZone = SearchArticleZone.All,
     val defaultWord: String? = null,
 ) {
+    fun resolveKeyword(input: String): String = input.trim().ifEmpty { defaultWord.orEmpty() }
+
     val hasActiveFilters: Boolean
         get() = when (type) {
             SearchContentType.All, SearchContentType.Video -> order != SearchOrder.Default ||
@@ -172,7 +174,7 @@ class SearchStateHolder(
     }
 
     fun submit(keyword: String) {
-        val trimmed = keyword.trim()
+        val trimmed = _state.value.resolveKeyword(keyword)
         if (trimmed.isEmpty()) {
             clear()
             return
@@ -653,7 +655,8 @@ class SearchStateHolder(
                 is ApiResult.Failure -> Unit
                 is ApiResult.Success -> {
                     if (generation != suggestGeneration || _state.value.query.trim() != term) return@launch
-                    _state.update { it.copy(suggestions = result.value.distinct()) }
+                    val suggestions = result.value.distinct().filterNot { it.equals(term, ignoreCase = true) }
+                    _state.update { it.copy(suggestions = suggestions) }
                 }
             }
         }

@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -40,12 +42,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +55,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.biliglass.designsystem.components.BiliIcons
 import dev.biliglass.designsystem.components.GlassSlider
+import dev.biliglass.designsystem.components.GlassSwitch
 import dev.biliglass.designsystem.theme.ExtendedTheme
 import dev.biliglass.designsystem.theme.TextStyles
 
@@ -286,42 +285,7 @@ internal fun PlayerPanelSwitchRow(
                 )
             }
         }
-        PlayerPanelSwitchVisual(checked = checked, enabled = enabled)
-    }
-}
-
-@Composable
-private fun PlayerPanelSwitchVisual(checked: Boolean, enabled: Boolean) {
-    val palette = playerPanelPalette()
-    val track = when {
-        checked && enabled -> palette.accent
-        checked -> palette.accent.copy(alpha = 0.45f)
-        palette.isDark -> Color.White.copy(alpha = 0.16f)
-        else -> Color.Black.copy(alpha = 0.14f)
-    }
-    val thumb = when {
-        !enabled -> palette.secondary.copy(alpha = 0.55f)
-        checked -> if (track.luminance() > 0.4f) Color.Black else Color.White
-        else -> if (palette.isDark) Color.White.copy(alpha = 0.92f) else palette.ink
-    }
-    Box(
-        modifier = Modifier.size(width = 48.dp, height = 48.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .width(42.dp)
-                .height(24.dp)
-                .background(track, CircleShape)
-                .padding(3.dp),
-            contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .background(thumb, CircleShape),
-            )
-        }
+        GlassSwitch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -344,7 +308,7 @@ internal fun PlayerPanelOptionRow(
             .alpha(if (enabled) 1f else 0.45f)
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) palette.selectedSurface else Color.Transparent)
-            .clickable(enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -415,7 +379,7 @@ internal fun PlayerPanelChoiceGrid(
     val palette = playerPanelPalette()
     val safeColumns = columns.coerceAtLeast(1)
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         options.chunked(safeColumns).forEachIndexed { rowIndex, row ->
@@ -430,9 +394,10 @@ internal fun PlayerPanelChoiceGrid(
                             .weight(1f)
                             .heightIn(min = 48.dp)
                             .alpha(if (option.enabled) 1f else 0.42f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (option.selected) palette.selectedSurface else palette.surface)
-                            .clickable(
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (option.selected) palette.accent else palette.surface)
+                            .selectable(
+                                selected = option.selected,
                                 enabled = option.enabled,
                                 role = Role.RadioButton,
                             ) { onSelect(index) }
@@ -444,7 +409,7 @@ internal fun PlayerPanelChoiceGrid(
                             style = TextStyles.label.copy(
                                 fontWeight = if (option.selected) FontWeight.SemiBold else FontWeight.Medium,
                             ),
-                            color = if (option.selected) palette.accent else palette.ink,
+                            color = if (option.selected) ExtendedTheme.colors.onAccent else palette.ink,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -884,139 +849,22 @@ internal fun PlayerSettingsDialog(
 }
 
 internal object PlayerPanelIcons {
-    val Download: ImageVector by lazy {
-        stroke(
-            "PanelDownload",
-            "M12,4.4 L12,14.2 M8.2,10.6 Q11.5,13.8 12,14.5 Q12.5,13.8 15.8,10.6 " +
-                "M5.8,17.2 L5.8,18.1 Q5.8,19.6 7.3,19.6 L16.7,19.6 Q18.2,19.6 18.2,18.1 L18.2,17.2",
-        )
-    }
-    val Cast: ImageVector by lazy {
-        stroke(
-            "PanelCast",
-            "M5.8,5.8 L18.2,5.8 Q20.2,5.8 20.2,7.8 L20.2,16.2 Q20.2,18.2 18.2,18.2 L14.1,18.2 " +
-                "M4.3,18 L5.2,18 M4.3,14.1 C6.5,14.1 8.4,16 8.4,18.2 M4.3,10.2 C8.8,10.2 12.4,13.8 12.4,18.2",
-        )
-    }
-    val AudioTrack: ImageVector by lazy {
-        stroke(
-            "PanelAudioTrack",
-            "M9,17.6 A2.6,2.6 0,1 1 3.8,17.6 A2.6,2.6 0,1 1 9,17.6 " +
-                "M19.2,15.8 A2.6,2.6 0,1 1 14,15.8 A2.6,2.6 0,1 1 19.2,15.8 " +
-                "M9,17.6 L9,7.3 Q9,6.5 9.8,6.3 L17.6,4.6 Q18.7,4.4 18.7,5.5 L18.7,6.8 M19.2,15.8 L19.2,5.5",
-        )
-    }
-    val TextStyle: ImageVector by lazy {
-        stroke(
-            "PanelTextStyle",
-            "M5.7,6.1 Q11.9,5.5 18.3,6.1 M12,6.2 L12,18.1 M8.8,18.4 Q12,17.9 15.2,18.4",
-        )
-    }
-    val Lock: ImageVector by lazy {
-        stroke(
-            "PanelLock",
-            "M7.2,10 L16.8,10 Q18,10 18,11.2 L18,18.8 Q18,20 16.8,20 L7.2,20 Q6,20 6,18.8 L6,11.2 Q6,10 7.2,10 Z " +
-                "M8.7,10 L8.7,7.7 A3.3,3.3 0,0 1,15.3,7.7 L15.3,10 M12,14 L12,16.2",
-        )
-    }
-    val Camera: ImageVector by lazy {
-        stroke(
-            "PanelCamera",
-            "M5.2,8 L8.8,8 Q9.4,8 9.8,7.4 L10.6,6.2 Q11,5.7 11.6,5.7 L12.4,5.7 Q13,5.7 13.4,6.2 " +
-                "L14.2,7.4 Q14.6,8 15.2,8 L18.8,8 Q20.2,8 20.2,9.4 L20.2,17.6 Q20.2,19 18.8,19 " +
-                "L5.2,19 Q3.8,19 3.8,17.6 L3.8,9.4 Q3.8,8 5.2,8 Z " +
-                "M12,10.4 A3.1,3.1 0,1 0 12,16.6 A3.1,3.1 0,1 0 12,10.4",
-        )
-    }
-    val Gif: ImageVector by lazy {
-        stroke(
-            "PanelGif",
-            "M6.2,5.8 L17.8,5.8 Q20,5.8 20,8 L20,16 Q20,18.2 17.8,18.2 L6.2,18.2 Q4,18.2 4,16 L4,8 Q4,5.8 6.2,5.8 Z " +
-                "M8.3,9.8 Q7.9,9.2 7.1,9.2 Q5.5,9.2 5.5,11.2 L5.5,12.8 Q5.5,14.8 7.1,14.8 " +
-                "Q8.6,14.8 8.6,13.1 L8.6,12.1 L7.1,12.1 " +
-                "M11.3,9.4 L11.3,14.6 M16.5,14.6 L16.5,9.4 L14.3,9.4 M14.3,12 L16.3,12",
-        )
-    }
-    val Equalizer: ImageVector by lazy { BiliIcons.BarChart }
-    val Timer: ImageVector by lazy {
-        stroke(
-            "PanelTimer",
-            "M12,5.2 A7.4,7.4 0,1 0 12,20 A7.4,7.4 0,1 0 12,5.2 " +
-                "M9.5,3.3 L14.5,3.3 M12,9 L12,12.9 Q12,13.5 12.5,13.8 L15,15.1",
-        )
-    }
-    val Repeat: ImageVector by lazy {
-        stroke(
-            "PanelRepeat",
-            "M17.4,4.8 L20.1,7.5 Q20.8,8.2 20.1,8.9 L17.4,11.6 " +
-                "M4.2,11 L4.2,9.2 Q4.2,7.2 6.2,7.2 L19.7,7.2 " +
-                "M6.6,19.2 L3.9,16.5 Q3.2,15.8 3.9,15.1 L6.6,12.4 " +
-                "M19.8,13 L19.8,14.8 Q19.8,16.8 17.8,16.8 L4.3,16.8",
-        )
-    }
-    val Headphones: ImageVector by lazy {
-        stroke(
-            "PanelHeadphones",
-            "M4.7,13.2 A7.5,7.5 0,0 1,19.3,13.2 " +
-                "M4.7,12.8 L4.7,18 Q4.7,19.8 6.5,19.8 L7.5,19.8 Q8.5,19.8 8.5,18.8 L8.5,14.5 Q8.5,13.5 7.5,13.5 L4.7,13.5 " +
-                "M19.3,12.8 L19.3,18 Q19.3,19.8 17.5,19.8 L16.5,19.8 Q15.5,19.8 15.5,18.8 L15.5,14.5 Q15.5,13.5 16.5,13.5 L19.3,13.5",
-        )
-    }
-    val Stop: ImageVector by lazy {
-        stroke(
-            "PanelStop",
-            "M12,4.2 A7.8,7.8 0,1 0 12,19.8 A7.8,7.8 0,1 0 12,4.2 " +
-                "M9.3,9.3 L14.7,9.3 Q15.3,9.3 15.3,9.9 L15.3,14.1 Q15.3,14.7 14.7,14.7 L9.3,14.7 Q8.7,14.7 8.7,14.1 L8.7,9.9 Q8.7,9.3 9.3,9.3 Z",
-        )
-    }
-    val Speed: ImageVector by lazy {
-        stroke(
-            "PanelSpeed",
-            "M5.1,17.3 A7.8,7.8 0,1 1,18.9,17.3 M12,12.5 L15.8,8.8 " +
-                "M11.2,12.5 A0.8,0.8 0,1 1 12.8,12.5 A0.8,0.8 0,1 1 11.2,12.5",
-        )
-    }
-    val Quality: ImageVector by lazy {
-        stroke(
-            "PanelQuality",
-            "M6,4.8 L18,4.8 Q20,4.8 20,6.8 L20,17.2 Q20,19.2 18,19.2 L6,19.2 Q4,19.2 4,17.2 L4,6.8 Q4,4.8 6,4.8 Z " +
-                "M8.5,10 L8.5,14 M12,8.5 L12,15.5 M15.5,11 L15.5,13",
-        )
-    }
-    val Film: ImageVector by lazy {
-        stroke(
-            "PanelFilm",
-            "M6.4,4.8 L17.6,4.8 Q20,4.8 20,7.2 L20,16.8 Q20,19.2 17.6,19.2 L6.4,19.2 Q4,19.2 4,16.8 L4,7.2 Q4,4.8 6.4,4.8 Z " +
-                "M8.7,4.8 L8.7,19.2 M15.3,4.8 L15.3,19.2 M4.2,9.2 L8.7,9.2 M15.3,9.2 L19.8,9.2 " +
-                "M4.2,14.8 L8.7,14.8 M15.3,14.8 L19.8,14.8",
-        )
-    }
-    val Volume: ImageVector by lazy {
-        stroke(
-            "PanelVolume",
-            "M5,9.6 L8.2,9.6 Q8.6,9.6 8.9,9.2 L11.6,6.6 Q12.6,5.7 12.6,7.1 L12.6,16.9 Q12.6,18.3 11.6,17.4 " +
-                "L8.9,14.8 Q8.6,14.4 8.2,14.4 L5,14.4 Q4.3,14.4 4.3,13.7 L4.3,10.3 Q4.3,9.6 5,9.6 Z " +
-                "M15.5,9.2 Q17.6,12 15.5,14.8 M18.2,6.8 Q21.4,12 18.2,17.2",
-        )
-    }
-    val Info: ImageVector by lazy {
-        stroke(
-            "PanelInfo",
-            "M12,4.2 A7.8,7.8 0,1 0 12,19.8 A7.8,7.8 0,1 0 12,4.2 " +
-                "M12,10.8 L12,15.6 M12,7.8 L12,8.4",
-        )
-    }
-
-    private fun stroke(name: String, path: String): ImageVector =
-        ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
-            addPath(
-                pathData = PathParser().parsePathString(path).toNodes(),
-                fill = null,
-                stroke = SolidColor(Color.Black),
-                strokeLineWidth = 1.75f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round,
-            )
-        }.build()
+    val Download get() = BiliIcons.Download
+    val Cast get() = BiliIcons.Cast
+    val AudioTrack get() = BiliIcons.AudioTrack
+    val TextStyle get() = BiliIcons.TextStyle
+    val Lock get() = BiliIcons.Lock
+    val Camera get() = BiliIcons.Camera
+    val Gif get() = BiliIcons.Gif
+    val Equalizer get() = BiliIcons.Equalizer
+    val Timer get() = BiliIcons.Timer
+    val Repeat get() = BiliIcons.Repeat
+    val Headphones get() = BiliIcons.Headphones
+    val Stop get() = BiliIcons.Stop
+    val Speed get() = BiliIcons.Speed
+    val Quality get() = BiliIcons.Quality
+    val Film get() = BiliIcons.Film
+    val Volume get() = BiliIcons.Volume
+    val Info get() = BiliIcons.Info
 }
 

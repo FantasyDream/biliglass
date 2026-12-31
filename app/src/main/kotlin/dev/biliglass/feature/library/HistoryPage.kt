@@ -1,5 +1,7 @@
 package dev.biliglass.feature.library
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -667,6 +669,7 @@ fun HistoryPage(modifier: Modifier = Modifier) {
                         color = colors.textSecondary,
                     )
                     GlassButton(
+                        destructive = true,
                         text = "删除选中（${activeState.selected.size}）",
                         prominent = true,
                         enabled = activeState.selected.isNotEmpty() && !busy,
@@ -765,6 +768,7 @@ fun HistoryPage(modifier: Modifier = Modifier) {
                                                 .fillMaxWidth()
                                                 .padding(top = 2.dp)
                                                 .hyperOsControlSurface(shape = Corners.full)
+                                                .heightIn(min = 48.dp)
                                                 .clickable(enabled = !pauseBusy, role = Role.Button) { togglePause(false) }
                                                 .padding(horizontal = 12.dp, vertical = 7.dp),
                                             verticalAlignment = Alignment.CenterVertically,
@@ -810,7 +814,7 @@ fun HistoryPage(modifier: Modifier = Modifier) {
                                             horizontalArrangement = Arrangement.Center,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            CircularProgressIndicator(modifier = Modifier.height(16.dp), strokeWidth = 2.dp)
+                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                                             Spacer(Modifier.height(4.dp))
                                             Text("正在刷新…", style = TextStyles.caption, color = colors.textSecondary)
                                         }

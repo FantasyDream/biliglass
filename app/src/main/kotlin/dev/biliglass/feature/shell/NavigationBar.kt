@@ -69,7 +69,7 @@ import dev.biliglass.designsystem.components.BiliIcons
 import dev.biliglass.designsystem.glass.glassFrost
 import dev.biliglass.designsystem.glass.translucentGlass
 import dev.biliglass.designsystem.theme.ExtendedTheme
-import dev.biliglass.designsystem.theme.Motion
+import dev.biliglass.designsystem.theme.LocalMotionConfig
 import dev.biliglass.designsystem.theme.PressFeedback
 import dev.biliglass.designsystem.theme.SmoothCornerShape
 import dev.biliglass.designsystem.theme.TextStyles
@@ -117,7 +117,7 @@ private fun tabsOpacity(progress: Float) = (1f - progress / TabFadeEnd).coerceIn
 private val NavLabelHeight = 14.dp
 private val NavBaseline = 60.dp
 private val NavPillShape = SmoothCornerShape.Capsule
-private const val NavBubbleAlphaLight = 0.46f
+private const val NavBubbleAlphaLight = 0.085f
 private const val NavBubbleAlphaDark = 0.18f
 
 @Composable
@@ -150,7 +150,7 @@ fun FloatingNavBar(
     if (items.isEmpty()) return
     val colors = ExtendedTheme.colors
     val safeSelectedIndex = selectedIndex.coerceIn(0, items.lastIndex)
-    val indicator = animateFloatAsState(safeSelectedIndex.toFloat(), Motion.snap(), label = "navIndicator")
+    val indicator = animateFloatAsState(safeSelectedIndex.toFloat(), LocalMotionConfig.current.selection(), label = "navIndicator")
     val mergeState = rememberUpdatedState(mergeFraction)
     val merged by remember {
         derivedStateOf { mergeState.value() >= TabFadeEnd }
@@ -356,7 +356,7 @@ private fun PillContent(
     onReselected: (Int) -> Unit,
 ) {
     val colors = ExtendedTheme.colors
-    val bubbleColor = Color.White.copy(
+    val bubbleColor = colors.emphasis.copy(
         alpha = if (colors.isNightMode) NavBubbleAlphaDark else NavBubbleAlphaLight,
     )
     val bubbleEdge = Color.White.copy(
@@ -409,7 +409,6 @@ private fun PillContent(
     ) { measurables, constraints ->
         val fold = maxOf(foldFraction(), mergeFraction()).coerceIn(0f, 1f)
         val merge = mergeTravel(mergeFraction())
-        val indicatorValue = indicator.value.coerceIn(0f, items.lastIndex.toFloat())
         val pillWidth = constraints.maxWidth.toFloat()
         val pillHeight = constraints.maxHeight.toFloat()
         val pillPadding = NavPillPadding.toPx()
@@ -443,11 +442,13 @@ private fun PillContent(
         val isRtl = layoutDirection == LayoutDirection.Rtl
         fun mirror(centerX: Float) = if (isRtl) pillWidth - centerX else centerX
         layout(constraints.maxWidth, constraints.maxHeight) {
-            val bubbleCenter = mirror(pillPadding + (indicatorValue + 0.5f) * itemWidth)
             bubble.placeWithLayer(
-                x = (bubbleCenter - itemWidth / 2f).roundToInt(),
+                x = 0,
                 y = ((pillHeight - itemHeight) / 2f).roundToInt(),
             ) {
+                // Read animation progress in the layer so tab text and icons stay measured.
+                val index = indicator.value.coerceIn(0f, items.lastIndex.toFloat())
+                translationX = mirror(pillPadding + (index + 0.5f) * itemWidth) - itemWidth / 2f
                 alpha = tabsOpacity(mergeFraction())
             }
 
@@ -497,7 +498,7 @@ private fun NavTabItem(
     val colors = ExtendedTheme.colors
     val color by animateColorAsState(
         targetValue = if (selected) colors.text else colors.text.copy(alpha = 0.80f),
-        animationSpec = Motion.snap(),
+        animationSpec = LocalMotionConfig.current.selection(),
         label = "navItemColor",
     )
     Layout(
@@ -599,7 +600,7 @@ fun NavigationRail(
     if (items.isEmpty()) return
     val colors = ExtendedTheme.colors
     val safeSelectedIndex = selectedIndex.coerceIn(items.indices)
-    val indicator by animateFloatAsState(safeSelectedIndex.toFloat(), Motion.snap(), label = "railIndicator")
+    val indicator by animateFloatAsState(safeSelectedIndex.toFloat(), LocalMotionConfig.current.selection(), label = "railIndicator")
     Box(
         modifier = modifier.fillMaxHeight().padding(start = NavPillMargin, top = NavPillMargin, bottom = NavPillMargin),
         contentAlignment = Alignment.CenterStart,
@@ -621,9 +622,9 @@ fun NavigationRail(
                         .height(NavItemHeight)
                     .background(
                         if (colors.isNightMode) {
-                            Color.White.copy(alpha = NavBubbleAlphaDark)
+                            colors.emphasis.copy(alpha = NavBubbleAlphaDark)
                         } else {
-                            Color.White.copy(alpha = NavBubbleAlphaLight)
+                            colors.emphasis.copy(alpha = NavBubbleAlphaLight)
                         },
                         SmoothCornerShape.Capsule,
                     ),
@@ -633,7 +634,7 @@ fun NavigationRail(
                         val selected = index == safeSelectedIndex
                         val color by animateColorAsState(
                             if (selected) colors.emphasis else colors.text.copy(alpha = 0.80f),
-                            Motion.snap(),
+                            LocalMotionConfig.current.selection(),
                             label = "railItemColor",
                         )
                         val interaction = remember { MutableInteractionSource() }

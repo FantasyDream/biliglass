@@ -2,9 +2,10 @@ package dev.biliglass.designsystem.theme
 
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.SpringSpec
+import androidx.compose.animation.core.snap as instantSpec
 import androidx.compose.animation.core.TweenSpec
-import androidx.compose.animation.core.snap as animSnap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
@@ -23,34 +24,37 @@ data class MotionConfig(
     val instant: Boolean get() = mode == MotionMode.SystemAnimationsOff
 
     fun <T> press(visibilityThreshold: T? = null): SpringSpec<T> =
-        motionSpring(1f, 0.2f, visibilityThreshold, bounceless)
+        motionSpring(1f, 0.21f, visibilityThreshold, bounceless)
 
     fun <T> release(visibilityThreshold: T? = null): SpringSpec<T> =
-        motionSpring(0.9f, 0.35f, visibilityThreshold, bounceless)
+        motionSpring(0.96f, 0.39f, visibilityThreshold, bounceless)
 
     fun <T> snap(visibilityThreshold: T? = null): SpringSpec<T> =
-        motionSpring(0.82f, 0.35f, visibilityThreshold, bounceless)
+        motionSpring(0.91f, 0.42f, visibilityThreshold, bounceless)
+
+    /** Positional changes must not spring across the screen in reduced motion mode. */
+    fun <T> selection(): FiniteAnimationSpec<T> = if (reduceMotion) instantSpec() else snap()
 
     fun <T> morph(visibilityThreshold: T? = null): SpringSpec<T> =
-        motionSpring(0.85f, 0.4f, visibilityThreshold, bounceless)
+        motionSpring(0.94f, 0.45f, visibilityThreshold, bounceless)
 
     fun <T> page(visibilityThreshold: T? = null): SpringSpec<T> =
-        motionSpring(1f, 0.35f, visibilityThreshold, bounceless)
+        motionSpring(1f, 0.42f, visibilityThreshold, bounceless)
 
     fun <T> settle(visibilityThreshold: T? = null): SpringSpec<T> =
         motionSpring(1f, 0.4f, visibilityThreshold, bounceless)
 
     fun <T> present(visibilityThreshold: T? = null): SpringSpec<T> =
-        motionSpring(0.9f, 0.3f, visibilityThreshold, bounceless)
+        motionSpring(0.95f, 0.43f, visibilityThreshold, bounceless)
 
     fun <T> dismiss(visibilityThreshold: T? = null): SpringSpec<T> =
-        motionSpring(1f, 0.3f, visibilityThreshold, bounceless)
+        motionSpring(1f, 0.34f, visibilityThreshold, bounceless)
 
     fun <T> fadeIn(): TweenSpec<T> =
-        tween(durationMillis = if (instant) 0 else 120, easing = LinearOutSlowInEasing)
+        tween(durationMillis = if (instant) 0 else if (reduceMotion) 110 else 200, easing = LinearOutSlowInEasing)
 
     fun <T> fadeOut(): TweenSpec<T> =
-        tween(durationMillis = if (instant) 0 else 100, easing = FastOutLinearInEasing)
+        tween(durationMillis = if (instant) 0 else if (reduceMotion) 90 else 155, easing = FastOutLinearInEasing)
 }
 
 val LocalMotionConfig = staticCompositionLocalOf { MotionConfig() }
@@ -59,18 +63,22 @@ val LocalMotionConfig = staticCompositionLocalOf { MotionConfig() }
  * Springs given as damping and response (seconds per oscillation), adapted from Oolong.
  */
 object Motion {
-    fun <T> press(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(1f, 0.2f, visibilityThreshold)
-    fun <T> release(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(0.9f, 0.35f, visibilityThreshold)
-    fun <T> snap(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(0.82f, 0.35f, visibilityThreshold)
-    fun <T> morph(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(0.85f, 0.4f, visibilityThreshold)
-    fun <T> page(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(1f, 0.35f, visibilityThreshold)
-    fun <T> pop(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(0.55f, 0.35f, visibilityThreshold)
-    fun <T> settle(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(1f, 0.4f, visibilityThreshold)
-    fun <T> present(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(0.9f, 0.3f, visibilityThreshold)
-    fun <T> dismiss(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(1f, 0.3f, visibilityThreshold)
+    private val normal = MotionConfig()
+    private val reduced = MotionConfig(MotionMode.ReduceMotion)
+    private val config get() = if (bounceless) reduced else normal
 
-    fun <T> fadeIn(): TweenSpec<T> = tween(durationMillis = 120, easing = LinearOutSlowInEasing)
-    fun <T> fadeOut(): TweenSpec<T> = tween(durationMillis = 100, easing = FastOutLinearInEasing)
+    fun <T> press(visibilityThreshold: T? = null): SpringSpec<T> = config.press(visibilityThreshold)
+    fun <T> release(visibilityThreshold: T? = null): SpringSpec<T> = config.release(visibilityThreshold)
+    fun <T> snap(visibilityThreshold: T? = null): SpringSpec<T> = config.snap(visibilityThreshold)
+    fun <T> morph(visibilityThreshold: T? = null): SpringSpec<T> = config.morph(visibilityThreshold)
+    fun <T> page(visibilityThreshold: T? = null): SpringSpec<T> = config.page(visibilityThreshold)
+    fun <T> settle(visibilityThreshold: T? = null): SpringSpec<T> = config.settle(visibilityThreshold)
+    fun <T> present(visibilityThreshold: T? = null): SpringSpec<T> = config.present(visibilityThreshold)
+    fun <T> dismiss(visibilityThreshold: T? = null): SpringSpec<T> = config.dismiss(visibilityThreshold)
+    fun <T> pop(visibilityThreshold: T? = null): SpringSpec<T> = motionSpring(0.82f, 0.41f, visibilityThreshold)
+
+    fun <T> fadeIn(): TweenSpec<T> = config.fadeIn()
+    fun <T> fadeOut(): TweenSpec<T> = config.fadeOut()
 
     const val ProgressThreshold = 0.001f
 

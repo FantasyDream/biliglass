@@ -103,7 +103,7 @@ fun buildVideoPeekMenu(
                 PeekMenuItem(
                     id = VideoPeekActionIds.FAVORITE,
                     label = "收藏",
-                    icon = BiliIcons.Favorite,
+                    icon = BiliIcons.Star,
                 ),
             )
         }

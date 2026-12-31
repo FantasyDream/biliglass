@@ -122,7 +122,7 @@ fun SearchTypeTabs(
     val types = SearchContentType.entries
     Column(modifier = modifier.fillMaxWidth().background(colors.background)) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(42.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -132,18 +132,19 @@ fun SearchTypeTabs(
                     .selectableGroup()
                     .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 types.forEach { type ->
                     val selected = type == selectedType
                     Box(
                         modifier = Modifier
-                            .height(42.dp)
+                            .heightIn(min = 48.dp)
                             .selectable(
                                 selected = selected,
                                 role = Role.Tab,
                                 onClick = { onType(type) },
                             )
+                            .padding(horizontal = 8.dp)
                             .testTag("search_type_${type.wire}"),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -172,7 +173,7 @@ fun SearchTypeTabs(
                 Box(
                     modifier = Modifier
                         .padding(end = 12.dp)
-                        .heightIn(min = 30.dp)
+                        .heightIn(min = 48.dp)
                         .clip(Corners.full)
                         .background(colors.accent, Corners.full)
                         .clickable(role = Role.Button, onClick = onCompactFilterClick)
@@ -265,7 +266,7 @@ fun SearchSecondaryFilters(
                     val tint = if (active) colors.onInvertChip else colors.text
                     Row(
                         modifier = Modifier
-                            .heightIn(min = 32.dp)
+                            .heightIn(min = 48.dp)
                             .hyperOsControlSurface(shape = Corners.full, selected = active)
                             .clickable(role = Role.Button) { showFilterSheet = true }
                             .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -395,7 +396,7 @@ private fun <T> FilterDropdownChip(
     Box {
         Row(
             modifier = Modifier
-                .heightIn(min = if (sorting) 48.dp else 32.dp)
+                .heightIn(min = 48.dp)
                 .then(if (sorting) Modifier else Modifier.hyperOsControlSurface(shape = Corners.full, selected = active))
                 .clickable(role = Role.Button) { expanded = true }
                 .padding(horizontal = if (sorting) 0.dp else 10.dp, vertical = 4.dp),

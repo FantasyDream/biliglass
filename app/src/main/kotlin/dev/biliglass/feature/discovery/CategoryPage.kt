@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
@@ -63,12 +63,9 @@ import dev.biliglass.data.discovery.DiscoveryRepository
 import dev.biliglass.data.discovery.DiscoveryStorage
 import dev.biliglass.data.feed.FeedItem
 import dev.biliglass.designsystem.components.BiliIcons
-import dev.biliglass.designsystem.components.GlassAnchoredPopover
 import dev.biliglass.designsystem.components.GlassButton
 import dev.biliglass.designsystem.components.GlassChip
-import dev.biliglass.designsystem.components.GlassDialog
 import dev.biliglass.designsystem.components.GlassIconButton
-import dev.biliglass.designsystem.components.GlassPopoverItem
 import dev.biliglass.designsystem.components.GlassToolAction
 import dev.biliglass.designsystem.glass.hyperOsControlSurface
 import dev.biliglass.designsystem.scaffold.GlassScaffold
@@ -397,10 +394,6 @@ private fun CategoryContent(
         }
     }
 
-    if (showCategoryPanel) {
-        // Anchored popover is rendered inside CategoryStrip.
-    }
-
 }
 
 @Composable
@@ -417,6 +410,7 @@ private fun CategoryStrip(
     val scope = rememberCoroutineScope()
     val requesters = remember { DiscoveryCategories.associate { it.key to BringIntoViewRequester() } }
     fun select(key: String) {
+        onDismissAll()
         onSelect(key)
         scope.launch { requesters.getValue(key).bringIntoView() }
     }
@@ -470,49 +464,36 @@ private fun CategoryStrip(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box {
-                    GlassToolAction(
-                        text = "全部",
-                        leadingIcon = BiliIcons.GridAll,
-                        selected = allExpanded,
-                        onClick = onToggleAll,
-                        modifier = Modifier.testTag("category_all_entry"),
-                    )
-                    GlassAnchoredPopover(
-                        expanded = allExpanded,
-                        onDismissRequest = onDismissAll,
-                        offset = androidx.compose.ui.unit.DpOffset(0.dp, 38.dp),
-                        minWidth = 160.dp,
-                        maxWidth = 220.dp,
-                        maxHeight = 360.dp,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .verticalScroll(rememberScrollState())
-                                .testTag("category_all_panel"),
-                        ) {
-                            DiscoveryCategories.forEachIndexed { index, category ->
-                                GlassPopoverItem(
-                                    text = category.label,
-                                    selected = category.key == selectedKey,
-                                    showDivider = index < DiscoveryCategories.lastIndex,
-                                    onClick = {
-                                        select(category.key)
-                                        onDismissAll()
-                                    },
-                                    modifier = Modifier.testTag("category_panel_item_${category.key}"),
-                                )
-                            }
-                        }
-                    }
-                }
+                GlassToolAction(
+                    text = "全部",
+                    leadingIcon = BiliIcons.GridAll,
+                    selected = allExpanded,
+                    onClick = onToggleAll,
+                    modifier = Modifier.testTag("category_all_entry"),
+                )
                 GlassToolAction(
                     text = "赛事",
                     leadingIcon = BiliIcons.Trophy,
                     onClick = onEsports,
                     modifier = Modifier.testTag("category_esports_entry"),
                 )
+            }
+        }
+        if (allExpanded) {
+            androidx.activity.compose.BackHandler(onBack = onDismissAll)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp).testTag("category_all_panel"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                DiscoveryCategories.forEach { category ->
+                    GlassChip(
+                        text = category.label,
+                        selected = category.key == selectedKey,
+                        onClick = { select(category.key) },
+                        modifier = Modifier.testTag("category_panel_item_${category.key}"),
+                    )
+                }
             }
         }
         Box(
@@ -588,67 +569,6 @@ internal fun DiscoveryPill(
                 color = textColor,
                 maxLines = 1,
             )
-        }
-    }
-}
-
-@Composable
-private fun CategoryPickerDialog(
-    selectedKey: String,
-    onSelect: (String) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = ExtendedTheme.colors
-    val selectedIndex = DiscoveryCategories.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
-    val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = (selectedIndex - 1).coerceAtLeast(0),
-    )
-    LaunchedEffect(selectedIndex) {
-        listState.scrollToItem((selectedIndex - 1).coerceAtLeast(0))
-    }
-    GlassDialog(
-        title = "全部分区",
-        onDismiss = onDismiss,
-        scrollable = false,
-    ) {
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.fillMaxWidth().heightIn(max = 460.dp).testTag("category_all_panel"),
-            contentPadding = PaddingValues(bottom = 12.dp),
-        ) {
-            items(DiscoveryCategories, key = { it.key }) { category ->
-                val selected = category.key == selectedKey
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(
-                            if (selected) {
-                                colors.text.copy(alpha = if (colors.isNightMode) 0.08f else 0.05f)
-                            } else {
-                                Color.Transparent
-                            },
-                        )
-                        .clickable { onSelect(category.key) }
-                        .heightIn(min = 48.dp)
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
-                        .testTag("category_panel_item_${category.key}"),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = category.label,
-                        style = TextStyles.bodyCompact,
-                        color = if (selected) colors.accent else colors.text,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (selected) {
-                        Text(
-                            text = "当前",
-                            style = TextStyles.footnote,
-                            color = colors.accent,
-                        )
-                    }
-                }
-            }
         }
     }
 }

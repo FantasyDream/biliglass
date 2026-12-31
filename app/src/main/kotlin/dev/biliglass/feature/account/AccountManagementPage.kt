@@ -352,6 +352,7 @@ fun AccountManagementPage(modifier: Modifier = Modifier) {
                     contentAlignment = Alignment.CenterEnd,
                 ) {
                     GlassButton(
+                        destructive = true,
                         text = "清空本地记录",
                         prominent = false,
                         enabled = !busy,

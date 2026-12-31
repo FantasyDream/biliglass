@@ -74,8 +74,10 @@ object LinkResolver {
                     name = uri.getQueryParameter("name").orEmpty(),
                 ),
             )
-            "article", "read" -> parseCvid(path.firstOrNull())?.let { LinkResolution.Open(ArticleDetail(it)) }
-                ?: LinkResolution.Rejected("cvid")
+            "article", "read" -> resolveArticle(path, uri) ?: LinkResolution.Rejected("cvid")
+            "readlist", "articlelist" -> parseCollectionId(path, uri)?.let {
+                LinkResolution.Open(ArticleCollection(it))
+            } ?: LinkResolution.Rejected("collection-id")
             "dynamic", "dynamics", "opus" -> path.firstOrNull()?.takeIf { it.isNotBlank() }?.let {
                 LinkResolution.Open(DynamicDetail(it, uri.getQueryParameter("type")?.toIntOrNull() ?: 1))
             } ?: LinkResolution.Rejected("dynamic-id")
@@ -122,6 +124,14 @@ object LinkResolver {
             host == "bilibili.tv" || host.endsWith(".bilibili.tv")
         if (!bilibiliHost) return LinkResolution.External(raw)
         val segments = uri.pathSegments.filter { it.isNotEmpty() }
+        if (segments.isEmpty() && host in setOf("bilibili.com", "www.bilibili.com", "m.bilibili.com")) {
+            return LinkResolution.Open(HomeRoot)
+        }
+        val content = if (segments.size > 1 && segments.firstOrNull() in setOf("mobile", "h5", "v")) {
+            segments.drop(1)
+        } else {
+            segments
+        }
         return when {
             host.startsWith("search.") -> {
                 val keyword = uri.getQueryParameter("keyword")
@@ -145,14 +155,22 @@ object LinkResolver {
             }
             host.startsWith("live.") -> {
                 val room = segments.firstOrNull()?.let(::parseLong) ?: parseLong(uri.getQueryParameter("room_id"))
-                room?.let { LinkResolution.Open(LiveRoom(it)) } ?: LinkResolution.Rejected("room-id")
+                when {
+                    room != null -> LinkResolution.Open(LiveRoom(room))
+                    segments.isEmpty() -> LinkResolution.Open(LiveRoot)
+                    else -> LinkResolution.Rejected("room-id")
+                }
             }
-            host.startsWith("t.") || host == "t.bilibili.com" -> segments.firstOrNull()
+            host.startsWith("t.") -> segments.firstOrNull()
                 ?.takeIf { it.isNotBlank() }?.let {
                     LinkResolution.Open(DynamicDetail(it, uri.getQueryParameter("type")?.toIntOrNull() ?: 1))
-                } ?: LinkResolution.Rejected("dynamic-id")
+                } ?: if (segments.isEmpty()) LinkResolution.Open(DynamicsRoot) else LinkResolution.Rejected("dynamic-id")
             host.startsWith("message.") || host == "message.bilibili.com" ->
                 LinkResolution.Open(MessageCenter(uri.getQueryParameter("tab") ?: "reply"))
+            host == "passport.bilibili.com" && segments.firstOrNull() == "login" ->
+                LinkResolution.Open(Login)
+            host == "m.bilibili.com" && segments.firstOrNull() == "topic-detail" ->
+                resolveMobileHost(segments, uri)
             host.startsWith("music.") -> {
                 val musicId = uri.getQueryParameter("music_id")?.takeIf { it.startsWith("MA") }
                 if (raw.contains("music-detail", ignoreCase = true) && musicId != null) {
@@ -161,38 +179,41 @@ object LinkResolver {
                     LinkResolution.ControlledWeb(raw)
                 }
             }
-            segments.firstOrNull() == "video" -> resolveVideo(segments.getOrNull(1), uri)
+            content.firstOrNull() == "video" -> resolveVideo(content.getOrNull(1), uri)
                 ?: LinkResolution.Rejected("video-id")
-            segments.firstOrNull() == "bangumi" && segments.getOrNull(1) in setOf("play", "season") ->
-                resolveBangumi(segments.drop(2), uri).let { resolved ->
+            content.firstOrNull() == "bangumi" && content.getOrNull(1) in setOf("play", "season") ->
+                resolveBangumi(content.drop(2), uri).let { resolved ->
                     if (resolved is LinkResolution.Rejected) resolveUnknownWeb(raw, unknownPolicy) else resolved
                 }
-            segments.firstOrNull() == "pgc" -> resolvePgc(segments, uri)
-            segments.firstOrNull() == "cheese" || segments.firstOrNull() == "classroom" ->
-                resolveClassroom(segments, uri)
-            segments.firstOrNull() == "read" || segments.firstOrNull() == "article" ->
-                parseCvid(segments.getOrNull(1))?.let {
+            content.firstOrNull() == "pgc" -> resolvePgc(content, uri)
+            content.firstOrNull() == "cheese" || content.firstOrNull() == "classroom" ->
+                resolveClassroom(content, uri)
+            content.firstOrNull() in setOf("read", "article") ->
+                resolveArticle(content.drop(1), uri) ?: resolveUnknownWeb(raw, unknownPolicy)
+            content.firstOrNull()?.lowercase() in COLLECTION_PATHS ||
+                content.firstOrNull()?.startsWith("rl", ignoreCase = true) == true ||
+                (content.firstOrNull() == "list" && content.getOrNull(1) == "readlist") ->
+                parseCollectionId(content, uri)?.let { LinkResolution.Open(ArticleCollection(it)) }
+                    ?: resolveUnknownWeb(raw, unknownPolicy)
+            content.firstOrNull()?.startsWith("cv", ignoreCase = true) == true ->
+                parseCvid(content.firstOrNull())?.let {
                     LinkResolution.Open(ArticleDetail(it))
                 } ?: resolveUnknownWeb(raw, unknownPolicy)
-            segments.firstOrNull()?.startsWith("cv", ignoreCase = true) == true ->
-                parseCvid(segments.firstOrNull())?.let {
-                    LinkResolution.Open(ArticleDetail(it))
-                } ?: resolveUnknownWeb(raw, unknownPolicy)
-            segments.firstOrNull() == "playlist" -> {
+            content.firstOrNull() == "playlist" -> {
                 val bvid = uri.getQueryParameter("bvid")?.takeIf { it.isNotBlank() }
-                    ?: BvInText.find(segments.lastOrNull().orEmpty())?.value
+                    ?: BvInText.find(content.lastOrNull().orEmpty())?.value
                 if (bvid != null) {
                     LinkResolution.Open(VideoDetail(bvid = bvid))
                 } else {
                     resolveUnknownWeb(raw, unknownPolicy)
                 }
             }
-            segments.firstOrNull() == "dynamic" || segments.firstOrNull() == "dynamics" -> {
-                segments.getOrNull(1)?.takeIf { it.isNotBlank() }?.let {
+            content.firstOrNull() == "dynamic" || content.firstOrNull() == "dynamics" -> {
+                content.getOrNull(1)?.takeIf { it.isNotBlank() }?.let {
                     LinkResolution.Open(DynamicDetail(it, uri.getQueryParameter("type")?.toIntOrNull() ?: 1))
                 } ?: resolveUnknownWeb(raw, unknownPolicy)
             }
-            segments.firstOrNull() == "following" -> resolveFollowing(segments, uri)
+            content.firstOrNull() == "following" -> resolveFollowing(content, uri)
             segments.firstOrNull() == "h5" && segments.getOrNull(1) == "comment" -> {
                 val oid = parseLong(uri.getQueryParameter("oid"))
                 val root = parseLong(uri.getQueryParameter("root"))
@@ -210,28 +231,29 @@ object LinkResolver {
                     )
                 }
             }
-            segments.firstOrNull() == "album" -> segments.getOrNull(1)
+            content.firstOrNull() == "album" -> content.getOrNull(1)
                 ?.takeIf { it.isNotBlank() }?.let { LinkResolution.Open(DynamicDetail(it, 2)) }
                 ?: LinkResolution.Rejected("album-id")
-            segments.firstOrNull() == "v" && segments.getOrNull(1) == "topic" -> {
-                val topicId = parseLong(segments.getOrNull(2))
+            (segments.firstOrNull() == "v" && segments.getOrNull(1) == "topic") ||
+                (content.firstOrNull() == "topic" && content.getOrNull(1) == "detail") -> {
+                val topicId = parseLong(content.getOrNull(2)) ?: parseLong(content.getOrNull(1))
                     ?: parseLong(uri.getQueryParameter("topic_id"))
                 LinkResolution.Open(TopicDetail(topicId, uri.getQueryParameter("name").orEmpty()))
             }
-            segments.firstOrNull() == "opus" -> segments.getOrNull(1)
+            content.firstOrNull() == "opus" -> content.getOrNull(1)
                 ?.takeIf { it.isNotBlank() }?.let {
                     LinkResolution.Open(DynamicDetail(it, uri.getQueryParameter("type")?.toIntOrNull() ?: 1))
                 } ?: LinkResolution.Rejected("dynamic-id")
-            segments.firstOrNull() == "medialist" -> {
-                val mediaId = segments.firstNotNullOfOrNull { segment ->
+            content.firstOrNull() == "medialist" -> {
+                val mediaId = content.firstNotNullOfOrNull { segment ->
                     if (segment.startsWith("ml", ignoreCase = true)) parseLong(segment.drop(2)) else null
                 } ?: parseLong(uri.getQueryParameter("media_id"))
                 mediaId?.let { LinkResolution.Open(FavoriteDetail(it)) }
                     ?: resolveUnknownWeb(raw, unknownPolicy)
             }
-            segments.firstOrNull() == "live" -> parseLong(segments.getOrNull(1))?.let { LinkResolution.Open(LiveRoom(it)) }
+            content.firstOrNull() == "live" -> parseLong(content.getOrNull(1))?.let { LinkResolution.Open(LiveRoom(it)) }
                 ?: resolveUnknownWeb(raw, unknownPolicy)
-            segments.firstOrNull() == "space" || host.startsWith("space.") -> {
+            content.firstOrNull() == "space" || host.startsWith("space.") -> {
                 val followMid = if (segments.firstOrNull() == "h5" && segments.getOrNull(1) == "follow") {
                     parseLong(uri.getQueryParameter("mid"))
                 } else {
@@ -240,20 +262,21 @@ object LinkResolver {
                 val mid = followMid ?: if (host.startsWith("space.")) {
                     parseLong(segments.firstOrNull())
                 } else {
-                    parseLong(segments.getOrNull(1))
+                    parseLong(content.getOrNull(1))
                 }
                 val tab = if (host.startsWith("space.")) {
                     segments.getOrNull(1)?.takeIf { it in SPACE_TABS } ?: "home"
                 } else {
-                    segments.getOrNull(2)?.takeIf { it in SPACE_TABS } ?: "home"
+                    content.getOrNull(2)?.takeIf { it in SPACE_TABS } ?: "home"
                 }
                 mid?.let { LinkResolution.Open(MemberSpace(it, tab)) } ?: resolveUnknownWeb(raw, unknownPolicy)
             }
-            segments.firstOrNull() in setOf("note", "note-app") -> {
-                parseCvid(uri.getQueryParameter("cvid"))?.let { LinkResolution.Open(ArticleDetail(it)) }
+            content.firstOrNull() == "note" || content.firstOrNull() == "note-app" ||
+                (segments.firstOrNull() == "h5" && segments.getOrNull(1) == "note-app") -> {
+                parseArticleId(null, uri)?.let { LinkResolution.Open(ArticleDetail(it)) }
                     ?: resolveUnknownWeb(raw, unknownPolicy)
             }
-            segments.firstOrNull() == "search" ->
+            content.firstOrNull() == "search" ->
                 LinkResolution.Open(
                     Search(
                         keyword = uri.getQueryParameter("keyword").orEmpty(),
@@ -266,6 +289,15 @@ object LinkResolver {
                 UnknownLinkPolicy.Web -> LinkResolution.ControlledWeb(raw)
             }
         }
+    }
+
+    private fun resolveArticle(path: List<String>, uri: Uri): LinkResolution.Open? {
+        val parts = path.dropWhile { it.equals("mobile", ignoreCase = true) }
+        val first = parts.firstOrNull()?.lowercase()
+        if (first in COLLECTION_PATHS || first?.startsWith("rl") == true) {
+            return parseCollectionId(parts, uri)?.let { LinkResolution.Open(ArticleCollection(it)) }
+        }
+        return parseArticleId(first, uri)?.let { LinkResolution.Open(ArticleDetail(it)) }
     }
 
     private fun resolveVideo(id: String?, uri: Uri): LinkResolution? {
@@ -424,6 +456,26 @@ object LinkResolver {
         return parseLong(raw.removePrefix("cv"))
     }
 
+    private fun parseArticleId(pathValue: String?, uri: Uri): Long? {
+        parseCvid(pathValue)?.let { return it }
+        return ARTICLE_ID_QUERY_KEYS.firstNotNullOfOrNull { key ->
+            parseCvid(uri.getQueryParameter(key))
+        }
+    }
+
+    private fun parseCollectionId(segments: List<String>, uri: Uri): Long? {
+        segments.firstNotNullOfOrNull { segment ->
+            when {
+                segment.startsWith("rl", ignoreCase = true) -> parseLong(segment.drop(2))
+                segment.all(Char::isDigit) -> parseLong(segment)
+                else -> null
+            }
+        }?.let { return it }
+        return COLLECTION_ID_QUERY_KEYS.firstNotNullOfOrNull { key ->
+            parseLong(uri.getQueryParameter(key))
+        }
+    }
+
     private fun parseMediaId(segments: List<String>): Long? =
         segments.firstNotNullOfOrNull { segment ->
             val raw = if (segment.startsWith("ml", ignoreCase = true)) segment.drop(2) else segment
@@ -453,6 +505,9 @@ object LinkResolver {
     }
 
     private val SPACE_TABS = setOf("home", "video", "dynamics", "article", "favorite", "bangumi", "audio", "list")
+    private val COLLECTION_PATHS = setOf("readlist", "mobile-readlist", "articlelist")
+    private val ARTICLE_ID_QUERY_KEYS = listOf("cvid", "cvid_id", "article_id", "id", "oid")
+    private val COLLECTION_ID_QUERY_KEYS = listOf("list_id", "rl_id", "id")
     private val BvInText = Regex("BV1[0-9A-Za-z]{9}", RegexOption.IGNORE_CASE)
 }
 

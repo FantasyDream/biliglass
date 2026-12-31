@@ -1,5 +1,7 @@
 package dev.biliglass.feature.home
 
+import dev.biliglass.designsystem.scaffold.selectTabPage
+import dev.biliglass.designsystem.theme.LocalMotionConfig
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -133,6 +135,7 @@ fun HomePage(
             ?: homeState.selectedTabIndex.coerceIn(0, resolvedTabs.lastIndex)
     }
     val selectedIndex = homeState.selectedTabIndex.coerceIn(0, resolvedTabs.lastIndex)
+    val tabMotion = LocalMotionConfig.current
     val pagerState = rememberPagerState(initialPage = initialIndex.coerceIn(0, resolvedTabs.lastIndex)) { resolvedTabs.size }
     val pagerPosition: () -> Float = { pagerState.currentPage + pagerState.currentPageOffsetFraction }
     val horizontalPaging by remember(pagerState) {
@@ -220,7 +223,7 @@ fun HomePage(
     }
     val onSelectTab: (Int, HomeTab) -> Unit = { index, _ ->
         if (index != selectedIndex || pagerState.isScrollInProgress) {
-            scope.launch { pagerState.animateScrollToPage(index) }
+            scope.launch { pagerState.selectTabPage(index, tabMotion) }
         } else if ((pageScroll.scrolled ?: 0) > 0) {
             scope.launch { pageScroll.scrollToTop() }
         }
